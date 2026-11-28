@@ -6175,7 +6175,8 @@ function bizShape(range, tot, prev, hits, refs, sizes, locs){
   });
   const merged=[]; src.forEach(x=>{ const f=merged.find(y=>y.t===x.t && !y.raw===!x.raw); if(f) f.c+=x.c; else merged.push(x); }); merged.sort(by);
   const dev={phone:0, tablet:0, desktop:0, unknown:0};
-  rows(sizes).forEach(x=>{ const l=x.name.toLowerCase(); if(/tablet|large ?phone/.test(l)) dev.tablet+=x.c; else if(/phone/.test(l)) dev.phone+=x.c; else if(/desktop|monitor|computer/.test(l)) dev.desktop+=x.c; else dev.unknown+=x.c; });
+  /* GoatCounter מחזיר כאן את הסוג בשדה id (phone/tablet/desktop/desktophd/unknown) והשדה name ריק */
+  (Array.isArray(sizes&&sizes.stats)?sizes.stats:[]).filter(x=>x && bizNum(x.count)).map(x=>({name:String(x.id||x.name||"").slice(0,80), c:bizNum(x.count)})).forEach(x=>{ const l=x.name.toLowerCase(); if(/tablet|large ?phone/.test(l)) dev.tablet+=x.c; else if(/phone/.test(l)) dev.phone+=x.c; else if(/desktop|monitor|computer/.test(l)) dev.desktop+=x.c; else dev.unknown+=x.c; });
   const places=rows(locs).map(x=>({t:BIZ_PLACES[x.name]||x.name||"לא ידוע", raw:!BIZ_PLACES[x.name]&&!!x.name, c:x.c})).sort(by);
   return {range:range, visits:visits, prev:total(prev), leads:leads, days:days, hours:hours, contact:contact, other:other.slice(0,8),
     cats:Object.keys(cats).map(k=>({t:BIZ_CATS[k], c:cats[k]})).sort(by), photos:photos.slice(0,4), src:merged.slice(0,6), dev:dev, places:places.slice(0,3), more:!!(hits&&hits.more)};
@@ -6191,10 +6192,19 @@ async function bizLoad(force){
     const tot=await bizGet("/stats/total", q, tok);
     const hits=await bizGet("/stats/hits", Object.assign({limit:100, daily:"true"}, q), tok);
     await bizWait(260);
-    const refs=await bizGet("/stats/toprefs", Object.assign({limit:20}, q), tok);
-    const sizes=await bizGet("/stats/sizes", q, tok);
+    /* מקורות, מכשירים ומדינות נספרים אצל GoatCounter גם על לחיצות (אירועים), ואז מבקר אחד נספר כמה פעמים.
+       לכן מבקשים אותם רק על עמודים אמיתיים. אם השרת דוחה את הסינון, חוזרים לבקשה הרגילה. */
+    const ids=(Array.isArray(hits&&hits.hits)?hits.hits:[]).filter(h=>h && !h.event && Number.isInteger(h.path_id) && h.path_id>0).map(h=>h.path_id).slice(0,60);
+    const none={stats:[]};
+    const only=async (path, qq)=>{
+      if(!ids.length) return none;
+      try{ return await bizGet(path, Object.assign({include_paths:ids.join(",")}, qq), tok); }
+      catch(e){ if(e && e.k==="http") return bizGet(path, qq, tok); throw e; }
+    };
+    const refs=await only("/stats/toprefs", Object.assign({limit:20}, q));
+    const sizes=await only("/stats/sizes", q);
     await bizWait(260);
-    const locs=await bizGet("/stats/locations", Object.assign({limit:10}, q), tok);
+    const locs=await only("/stats/locations", Object.assign({limit:10}, q));
     let prev=null;
     if(range!=="365"){ const b=bizSpan(range,true); try{ prev=await bizGet("/stats/total", {start:b.start, end:b.end}, tok); }catch(e){} }
     if(my!==Biz.seq) return;
