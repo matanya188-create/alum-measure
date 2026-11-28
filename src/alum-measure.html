@@ -3326,7 +3326,8 @@ const App = {
   eo(k,v){ expOpts[k]=v; render(); },
   /* backup */
   backup(){
-    const blob=new Blob([JSON.stringify(DB,null,1)],{type:"application/json"});
+    /* מפתח הגישה לנתוני האתר לא יוצא לקובץ גיבוי (קובץ שעלול להישלח הלאה) */
+    const blob=new Blob([JSON.stringify(DB,(k,v)=>k==="gcTok"?undefined:v,1)],{type:"application/json"});
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
     a.download="alum-measure-backup.json";
