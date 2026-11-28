@@ -509,6 +509,45 @@ html.sb .topbar{top:var(--sbh,calc(env(safe-area-inset-top,0px) + 46px))}
 .pw-btn{width:100%;margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit}
 .pw-err{color:var(--danger);font-size:.85rem;min-height:1.1em;margin-top:8px}
 .pw-note{color:var(--ink2);font-size:.78rem;margin-top:14px;line-height:1.5}
+
+/* ---------- ניהול העסק: נתוני האתר ---------- */
+.bz-seg{margin:0 0 12px}
+.bz-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.bz-kpi{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:14px 6px;text-align:center;min-width:0}
+.bz-kpi b{display:block;font-size:1.55rem;font-weight:800;line-height:1.15}
+.bz-kpi span{font-size:.78rem;color:var(--ink2)}
+.bz-kpi em{display:block;font-style:normal;font-size:.72rem;color:var(--ink2);margin-top:3px;overflow-wrap:anywhere}
+.bz-kpi em.up span{color:var(--ok);font-weight:700}.bz-kpi em.dn span{color:var(--danger);font-weight:700}
+.bz-bars{display:flex;align-items:flex-end;gap:2px;height:132px;padding-top:20px}
+.bz-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;background:none;border:none;padding:0 2px;cursor:pointer}
+.bz-bars.many .bz-col{padding:0 1px}
+.bz-col span{font-size:.68rem;font-weight:700;color:var(--ink);text-align:center;margin-bottom:3px}
+.bz-col i{display:block;background:var(--acc);border-radius:4px 4px 0 0;min-width:2px}
+.bz-col.on i{outline:2px solid var(--ink);outline-offset:1px}
+.bz-ax{display:flex;gap:2px;margin-top:5px;border-top:1px solid var(--line)}
+.bz-ax span{flex:1;min-width:0;text-align:center;font-size:.68rem;color:var(--ink2);padding-top:3px;white-space:nowrap}
+.bz-hrs{display:flex;align-items:flex-end;gap:2px;height:60px}
+.bz-hrs i{flex:1;background:var(--acc);opacity:.5;border-radius:2px 2px 0 0}
+.bz-hrs i.pk{opacity:1}
+.bz-hax{justify-content:space-between}.bz-hax span{flex:none}
+.bz-note{margin-top:8px;text-align:center}
+.bz-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.9rem}
+.bz-row .grow{min-width:0}.bz-row>b{flex:none;min-width:30px;text-align:end;font-size:.95rem}
+.bz-l{margin-bottom:4px;overflow-wrap:anywhere}
+.bz-t{height:7px;background:var(--line2);border-radius:9px;overflow:hidden}
+.bz-t i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.bz-t i.dim{background:var(--ink2);opacity:.45}
+.bz-more{margin-top:12px}
+.bz-pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.bz-pics a{position:relative;display:block;color:inherit;text-decoration:none;min-width:0}
+.bz-pics img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block;background:var(--line2)}
+.bz-pics em{position:absolute;top:5px;inset-inline-start:5px;background:rgba(16,24,40,.82);color:#fff;font-style:normal;font-size:.7rem;font-weight:700;border-radius:99px;padding:2px 7px}
+.bz-pics a>span{display:block;font-size:.72rem;text-align:center;margin-top:4px;color:var(--ink2);overflow-wrap:anywhere}
+.bz-two{align-items:start;margin-bottom:14px}.bz-two .card{margin:0}
+.bz-two:has(.card:only-child){grid-template-columns:1fr}
+.bz-pill{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;padding:4px 0}.bz-pill span{min-width:0;overflow-wrap:anywhere}
+.bz-steps{margin:10px 0 0;padding-inline-start:20px;font-size:.88rem;line-height:1.6}
+.bz-foot{text-align:center;margin:10px 4px}
 </style>
 
 <div id="app" dir="rtl"></div>
@@ -1307,6 +1346,7 @@ function renderRoute(){
   else if(parts[0]==="trash"){ app.innerHTML = viewTrash(); }
   else if(parts[0]==="team"){ app.innerHTML = viewTeam(); afterTeamRender(); }
   else if(parts[0]==="map"){ app.innerHTML = viewTeamMap(); afterTeamMapRender(); }
+  else if(parts[0]==="biz"){ app.innerHTML = viewBiz(); afterBizRender(); }
   else if(parts[0]==="cal"){ app.innerHTML = viewCal(); afterCalRender(); }
   else if(parts[0]==="tasks"){ app.innerHTML = viewTasks(); afterCalRender(); }
   else if(parts[0]==="m" && parts[1]){ const mp=proj(parts[1]); if(!mp){ nav(calWorker()?"/tasks":"/"); return; } app.innerHTML = viewMeasure(mp); afterMeasureRender(); }
@@ -1347,6 +1387,7 @@ function viewHome(){
   +(canBoss()&&calBoss()?menuItem("📅","pc4","יומן עבודה",calHomeSub(),"/cal"):"")
   +menuItem("🧊","pc2","הדמיה ללקוח","בונים חלון ורואים אותו בתלת־ממד","/sim")
   +(Cloud.ready&&Cloud.role!=="maker"?menuItem("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity"):"")
+  +(bizCan()?menuItem("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
   +(canBoss()?menuItem("📍","pc3","מפת הצוות","איפה העובדים והיצרן עכשיו","/map"):"")
   +'<button class="btn primary fab fab-left" onclick="nav(\'/settings\')">⚙️ הגדרות</button>';
 }
@@ -3352,7 +3393,7 @@ const CLOUD_EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]e
 const cloudConfigured = () => CLOUD_EMU || !!FB_CONFIG.apiKey;
 const ROLES = {dev:"מפתח", manager:"מנהל", employee:"עובד", maker:"יצרן"};
 const PRICE_P = ["pricePerM2","vatEnabled","vatRate"];   /* מחירי פרויקט — במסמך נפרד שעובד ויצרן לא יכולים לקרוא */
-const PRICE_S = ["pricePerM2","vatRate"];                /* מחירי ברירת מחדל בהגדרות */
+const PRICE_S = ["pricePerM2","vatRate","gcTok"];                /* מחירי ברירת מחדל בהגדרות */
 
 const Cloud = {
   state:"off", user:null, role:"", err:"",
@@ -3412,7 +3453,7 @@ function gateOpen(){
    לא נוגע בענן — רץ רק כשהסנכרון עצור, ולא עובר דרך save(), כדי ששום מחיקה לא תעלה לצוות. */
 function localDrop(){
   if(Cloud.ready) return;
-  [LS_KEY, DRAFT_KEY, SIM_KEY, CAL_KEY, "alum_cal_v1"].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  [LS_KEY, DRAFT_KEY, SIM_KEY, CAL_KEY, "alum_cal_v1", "alum_biz_v1"].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
   calTokForget(); Cal.month=""; Cal.docs=new Map(); Cal.g=[]; Cal.at=0; Cal.people=null;
   DB=load(); draft=null; draftPid=null; draftIid=null; sim=loadSimState(); simSel=null;
 }
@@ -5716,6 +5757,7 @@ function cloudGate(parts){
   if(!canPrice() && (r==="pricing" || (r==="p" && (parts[2]==="pricing" || parts[2]==="quote-export")))){ nav("/"); return true; }
   if((r==="trash" || r==="team") && Cloud.ready && !canBoss()){ nav("/settings"); return true; }
   if(r==="map" && Cloud.ready && !canBoss()){ nav("/"); return true; }
+  if(r==="biz" && !bizCan()){ nav("/"); return true; }                  /* ניהול העסק — מנהל ומפתח בלבד */
   if(r==="cal" && !calBoss()){ nav("/"); return true; }      /* יומן העבודה — מנהל ומפתח */
   if(r==="tasks" && !calWorker()){ nav("/"); return true; }  /* המשימות שלי — עובד */
   if(r==="p" && parts[2]==="export" && !canExport()){ nav("/p/"+parts[1]); return true; }
@@ -6040,6 +6082,244 @@ function showPaywall(){
    ומאפסת רישיון קודם כך שהבדיקה תמיד טרייה — בלי להשפיע על שאר הלקוחות. */
 const payTestMode = /[?&]paywall=test/.test(location.search);
 if(payTestMode){ try{ localStorage.removeItem(LICENSE_KEY); }catch(e){} }
+
+/* ---------- ניהול העסק: נתוני האתר alum-elbaz.co.il (GoatCounter) — מנהל ומפתח בלבד ----------
+   האתר שולח ספירה אנונימית ל-GoatCounter; כאן רק קוראים אותה, ישירות מהטלפון.
+   מפתח הגישה (gcTok) אינו בקוד: הוא נשמר עם הגדרות התמחור (meta/pricing), שהשרת מגיש רק למנהל ולמפתח.
+   הוא נשלח אך ורק לכתובת GC_API הקבועה. כל טקסט שמגיע מהשירות (מקור הגעה, שם אירוע) עובר esc לפני הצגה.
+   הערה: נקראים עד 100 הפריטים המובילים בתקופה; הסכומים הראשיים (ביקורים) מגיעים מספירה נפרדת ומדויקת. */
+const GC_API = "https://alumelbaz.goatcounter.com/api/v0", BIZ_SITE = "https://alum-elbaz.co.il/", BIZ_KEY = "alum_biz_v1";
+const BIZ_RANGES = [["1","היום"],["7","7 ימים"],["30","30 יום"],["365","שנה"]];
+const BIZ_CATS = {windows:"חלונות",vitrines:"ויטרינות",belgian:"פרופיל",doors:"דלתות",shutters:"תריסים",closures:"סגירות חורף ומרפסות",showers:"מקלחונים",
+  pergolas:"פרגולות",fences:"גדרות ושערים",office:"דלתות ומחיצות למשרדים",cladding:"חיפוי אלומיניום",screens:"רשתות פליסה",handles:"ידיות"};
+const BIZ_WA = {hero:"WhatsApp: כפתור “הצעת מחיר” בפתיחה",menu:"WhatsApp: כפתור בתפריט העליון","float":"WhatsApp: הכפתור הצף",contact:"WhatsApp: אזור יצירת הקשר",page:"WhatsApp: קישור בעמוד"};
+const BIZ_MISC = {"lang-en":"מעבר לאנגלית","lang-fr":"מעבר לצרפתית","lang-he":"חזרה לעברית","nav-services":"תפריט: מה אנחנו עושים","nav-why":"תפריט: למה אנחנו",
+  "nav-projects":"תפריט: פרויקטים","nav-process":"תפריט: התהליך","nav-contact":"תפריט: צור קשר","nav-top":"חזרה לראש העמוד","nav-main":"דילוג לתוכן","acc-menu":"פתיחת תפריט הנגישות","fullscreen":"מסך מלא"};
+const BIZ_PLACES = {"Israel":"ישראל","France":"צרפת","United States":"ארצות הברית","United Kingdom":"בריטניה","Germany":"גרמניה","Canada":"קנדה","Belgium":"בלגיה","Russia":"רוסיה"};
+const Biz = { range:"7", state:"idle", err:"", data:null, at:0, seq:0, cache:{}, pick:-1, allCats:false };
+
+function bizCan(){ return canBoss(); }
+function bizTok(){ const t=String((DB.settings&&DB.settings.gcTok)||"").trim(); return /^[A-Za-z0-9_-]{16,200}$/.test(t) ? t : ""; }
+function bizHomeSub(){
+  let c=null; try{ c=JSON.parse(localStorage.getItem(BIZ_KEY)); }catch(e){}
+  if(bizTok() && c && c.k===TEAM_ID && isFinite(c.v) && isFinite(c.c)) return 'האתר: <span class="num">'+Math.round(c.v)+'</span> ביקורים השבוע · <span class="num">'+Math.round(c.c)+'</span> פניות';
+  return "נתוני האתר, ובהמשך לקוחות ופניות";
+}
+function bizDayKey(d){ const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function bizSpan(range, back){
+  const n=Number(range)||7, t=new Date(), from=new Date(t.getFullYear(), t.getMonth(), t.getDate()-(n-1)-(back?n:0));
+  const to = back ? new Date(t.getFullYear(), t.getMonth(), t.getDate()-(n-1)) : new Date(Math.ceil(t.getTime()/3600000)*3600000);
+  const iso=d=>d.toISOString().replace(/\.\d+Z$/,"Z");
+  return {n:n, from:from, start:iso(from), end:iso(to)};
+}
+function bizWait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+async function bizGet(path, q, tok, again){
+  const u=GC_API+path+"?"+Object.keys(q).map(k=>encodeURIComponent(k)+"="+encodeURIComponent(q[k])).join("&");
+  let r; try{ r=await fetch(u,{headers:{"Authorization":"Bearer "+tok}, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"}); }catch(e){ throw {k:"net"}; }
+  if(r.status===429 && !again){ await bizWait(1200); return bizGet(path,q,tok,true); }
+  if(r.status===401 || r.status===403) throw {k:"auth"};
+  if(!r.ok) throw {k:"http"};
+  try{ return await r.json(); }catch(e){ throw {k:"http"}; }
+}
+function bizNum(v){ v=Number(v); return isFinite(v)&&v>0 ? Math.round(v) : 0; }
+/* מהתשובות הגולמיות לנתונים שהמסך מציג. כל שדה נבדק: תשובה חסרה או משונה נותנת אפס ולא שגיאה. */
+function bizShape(range, tot, prev, hits, refs, sizes, locs){
+  const sp=bizSpan(range), list=Array.isArray(hits&&hits.hits)?hits.hits:[];
+  const days=[], dayIx={}, hours=new Array(24).fill(0);
+  for(let i=0;i<sp.n;i++){ const d=new Date(sp.from.getFullYear(), sp.from.getMonth(), sp.from.getDate()+i), k=bizDayKey(d); dayIx[k]=days.length; days.push({k:k, d:d, v:0}); }
+  const ev={}; let pagesSum=0;
+  list.forEach(h=>{
+    if(!h || typeof h.path!=="string") return;
+    const c=bizNum(h.count);
+    if(h.event){ ev[h.path]=(ev[h.path]||0)+c; return; }
+    pagesSum+=c;
+    (Array.isArray(h.stats)?h.stats:[]).forEach(s=>{
+      const k=String(s&&s.day||"").slice(0,10), hr=Array.isArray(s&&s.hourly)?s.hourly:[];
+      if(dayIx[k]!==undefined) days[dayIx[k]].v+=bizNum(s.daily);
+      for(let i=0;i<24;i++) hours[i]+=bizNum(hr[i]);
+    });
+  });
+  const total=(t)=> t ? Math.max(0, bizNum(t.total)-bizNum(t.total_events)) : null;
+  let visits=total(tot); if(visits===null) visits=pagesSum;
+  const contact=[], other=[], cats={}, photos=[], sum={tel:0, ig:0, photoWa:0, video:0};
+  Object.keys(ev).forEach(p=>{
+    const c=ev[p]; let m;
+    if((m=/^wa-photo(?:-([a-z]+)-(\d+))?$/.exec(p))) sum.photoWa+=c;
+    else if((m=/^wa-([a-z]+)$/.exec(p))) contact.push({t:BIZ_WA[m[1]]||("WhatsApp: "+m[1]), raw:!BIZ_WA[m[1]], c:c, lead:true});
+    else if(/^tel-/.test(p)) sum.tel+=c;
+    else if(p==="mail") contact.push({t:"שליחת מייל", c:c, lead:true});
+    else if(/^ig-/.test(p)) sum.ig+=c;
+    else if(p==="easy") contact.push({t:"מעבר לדף העסק ב-easy", c:c});
+    else if((m=/^cat-([a-z]+)$/.exec(p))){ if(BIZ_CATS[m[1]]) cats[m[1]]=(cats[m[1]]||0)+c; }
+    else if((m=/^photo-([a-z]+)-(\d+)$/.exec(p))){ if(BIZ_CATS[m[1]]){ cats[m[1]]=(cats[m[1]]||0)+c; photos.push({cat:m[1], n:Number(m[2]), c:c}); } }
+    else if(/^video-/.test(p)) sum.video+=c;
+    else other.push({t:BIZ_MISC[p]||p, raw:!BIZ_MISC[p], c:c});
+  });
+  if(sum.tel) contact.push({t:"חיוג טלפוני", c:sum.tel, lead:true});
+  if(sum.photoWa) contact.push({t:"“מתעניין” מתוך תמונה", c:sum.photoWa, lead:true});
+  if(sum.ig) contact.push({t:"מעבר לאינסטגרם", c:sum.ig});
+  if(sum.video) other.push({t:"צפייה בסרטון", c:sum.video});
+  const by=(a,b)=>b.c-a.c;
+  contact.sort((a,b)=>(b.lead?1:0)-(a.lead?1:0) || b.c-a.c); other.sort(by); photos.sort(by);
+  const leads=contact.filter(x=>x.lead).reduce((s,x)=>s+x.c,0);
+  const rows=(o)=>(Array.isArray(o&&o.stats)?o.stats:[]).filter(x=>x && bizNum(x.count)).map(x=>({name:String(x.name==null?"":x.name).slice(0,80), c:bizNum(x.count)}));
+  const src=rows(refs).map(x=>{
+    const n=x.name.trim(), l=n.toLowerCase();
+    if(!n || /^\(/.test(n)) return {t:"ישיר / קישור ב-WhatsApp", c:x.c};
+    if(/google/.test(l)) return {t:"חיפוש בגוגל", c:x.c};
+    if(/instagram/.test(l)) return {t:"אינסטגרם", c:x.c};
+    if(/facebook|fb\.com/.test(l)) return {t:"פייסבוק", c:x.c};
+    if(/whatsapp|wa\.me/.test(l)) return {t:"ישיר / קישור ב-WhatsApp", c:x.c};
+    return {t:n, raw:true, c:x.c};
+  });
+  const merged=[]; src.forEach(x=>{ const f=merged.find(y=>y.t===x.t && !y.raw===!x.raw); if(f) f.c+=x.c; else merged.push(x); }); merged.sort(by);
+  const dev={phone:0, tablet:0, desktop:0, unknown:0};
+  rows(sizes).forEach(x=>{ const l=x.name.toLowerCase(); if(/tablet|large ?phone/.test(l)) dev.tablet+=x.c; else if(/phone/.test(l)) dev.phone+=x.c; else if(/desktop|monitor|computer/.test(l)) dev.desktop+=x.c; else dev.unknown+=x.c; });
+  const places=rows(locs).map(x=>({t:BIZ_PLACES[x.name]||x.name||"לא ידוע", raw:!BIZ_PLACES[x.name]&&!!x.name, c:x.c})).sort(by);
+  return {range:range, visits:visits, prev:total(prev), leads:leads, days:days, hours:hours, contact:contact, other:other.slice(0,8),
+    cats:Object.keys(cats).map(k=>({t:BIZ_CATS[k], c:cats[k]})).sort(by), photos:photos.slice(0,4), src:merged.slice(0,6), dev:dev, places:places.slice(0,3), more:!!(hits&&hits.more)};
+}
+async function bizLoad(force){
+  if(!bizCan()) return;
+  const tok=bizTok(), range=Biz.range, hit=Biz.cache[range];
+  if(!tok){ Biz.state="idle"; Biz.data=null; bizPaint(); return; }
+  if(!force && hit && Date.now()-hit.at<120000){ Biz.data=hit.d; Biz.at=hit.at; Biz.state="ok"; bizPaint(); return; }
+  const my=++Biz.seq; Biz.state="load"; Biz.err=""; Biz.pick=-1; bizPaint();
+  try{
+    const sp=bizSpan(range), q={start:sp.start, end:sp.end};
+    const tot=await bizGet("/stats/total", q, tok);
+    const hits=await bizGet("/stats/hits", Object.assign({limit:100, daily:"true"}, q), tok);
+    await bizWait(260);
+    const refs=await bizGet("/stats/toprefs", Object.assign({limit:20}, q), tok);
+    const sizes=await bizGet("/stats/sizes", q, tok);
+    await bizWait(260);
+    const locs=await bizGet("/stats/locations", Object.assign({limit:10}, q), tok);
+    let prev=null;
+    if(range!=="365"){ const b=bizSpan(range,true); try{ prev=await bizGet("/stats/total", {start:b.start, end:b.end}, tok); }catch(e){} }
+    if(my!==Biz.seq) return;
+    Biz.data=bizShape(range, tot, prev, hits, refs, sizes, locs); Biz.at=Date.now(); Biz.state="ok";
+    Biz.cache[range]={d:Biz.data, at:Biz.at};
+    if(range==="7"){ try{ localStorage.setItem(BIZ_KEY, JSON.stringify({k:TEAM_ID, v:Biz.data.visits, c:Biz.data.leads, at:Biz.at})); }catch(e){} }
+  }catch(e){
+    if(my!==Biz.seq) return;
+    Biz.state="err"; Biz.err=(e&&e.k)||"http";
+  }
+  bizPaint();
+}
+function bizSetRange(r){ if(!BIZ_RANGES.some(x=>x[0]===r)) return; Biz.range=r; Biz.pick=-1; Biz.allCats=false; bizSeg(); bizLoad(false); }
+function bizSeg(){ const el=document.getElementById("bzseg"); if(el) el.innerHTML=BIZ_RANGES.map(x=>segBtn(Biz.range===x[0], x[1], "bizSetRange('"+x[0]+"')")).join(""); }
+function bizPick(i){ Biz.pick = Biz.pick===i ? -1 : i; bizPaint(); }
+function bizMoreCats(){ Biz.allCats=true; bizPaint(); }
+async function bizSaveTok(){
+  const inp=document.getElementById("bztok"), msg=document.getElementById("bztokmsg"), btn=document.getElementById("bztokbtn");
+  if(!inp || !bizCan()) return;
+  const v=String(inp.value||"").trim(), say=t=>{ if(msg){ msg.textContent=t; msg.hidden=false; } };
+  if(!/^[A-Za-z0-9_-]{16,200}$/.test(v)){ say("זה לא נראה כמו מפתח גישה. מעתיקים את המפתח כולו מ-GoatCounter ומדביקים כאן."); return; }
+  if(btn) btn.disabled=true; say("בודק את המפתח…");
+  try{
+    const sp=bizSpan("1"); await bizGet("/stats/total", {start:sp.start, end:sp.end}, v);
+    App.sf("gcTok", v); Biz.cache={}; cloudToast("האתר חובר ✓"); bizLoad(true);
+  }catch(e){
+    if(btn) btn.disabled=false;
+    say(e&&e.k==="auth" ? "GoatCounter לא קיבל את המפתח. בודקים שהועתק כולו ושסומנה בו ההרשאה לקריאת נתונים." : (e&&e.k==="net" ? "אין חיבור לאינטרנט כרגע. נסה שוב." : "הבדיקה נכשלה. נסה שוב בעוד רגע."));
+  }
+}
+async function bizForget(){
+  if(!bizCan()) return;
+  if(!await uiConfirm("לנתק את האפליקציה מנתוני האתר? הספירה באתר ממשיכה כרגיל, ואפשר לחבר שוב עם מפתח גישה.", {title:"ניתוק נתוני האתר", ok:"נתק"})) return;
+  App.sf("gcTok", ""); Biz.cache={}; Biz.data=null; Biz.state="idle";
+  try{ localStorage.removeItem(BIZ_KEY); }catch(e){}
+  bizPaint();
+}
+function viewBiz(){
+  if(!bizCan()) return cloudTopbar("ניהול העסק","/")+'<div class="card muted">ניהול העסק זמין למנהלים.</div>';
+  return '<div class="topbar"><button class="backbtn" onclick="nav(\'/\')">→</button><div class="grow"><h1>נתוני האתר</h1><div class="sub" dir="ltr" data-noi18n>alum-elbaz.co.il</div></div>'
+    +'<button class="btn small" id="bzref" onclick="bizLoad(true)">🔄 רענן</button></div>'
+    +'<div class="seg bz-seg" id="bzseg"></div>'
+    +'<div id="bzbox"></div>';
+}
+function afterBizRender(){ if(!bizCan()) return; bizSeg(); bizLoad(false); }
+function bizRow(x, max, dim){
+  return '<div class="bz-row"><div class="grow"><div class="bz-l"'+(x.raw?' dir="auto" data-noi18n':'')+'>'+esc(x.t)+'</div>'
+    +'<div class="bz-t"><i class="'+(dim?"dim":"")+'" style="width:'+Math.max(3,Math.round(100*x.c/(max||1)))+'%"></i></div></div><b class="num">'+x.c+'</b></div>';
+}
+function bizBars(d){
+  /* שנה: עמודה לחודש. שאר התקופות: עמודה ליום. תוויות ערך רק כשיש מקום (עד 14 עמודות); בלחיצה על עמודה מוצג הפירוט שלה. */
+  let cols=[];
+  if(d.range==="365"){ const mm={}; d.days.forEach(x=>{ const k=x.k.slice(0,7); if(!mm[k]){ mm[k]={v:0, lab:String(x.d.getMonth()+1), full:String(x.d.getMonth()+1).padStart(2,"0")+"/"+x.d.getFullYear()}; cols.push(mm[k]); } mm[k].v+=x.v; }); }
+  else { const loc={he:"he-IL",fr:"fr-FR",ar:"ar-u-nu-latn"}[LANG]||"he-IL", wd=(x,w)=>{ try{ return x.d.toLocaleDateString(loc,{weekday:w}); }catch(e){ return ""; } };
+    cols=d.days.map((x,i)=>({v:x.v, full:wd(x,"short")+" "+String(x.d.getDate()).padStart(2,"0")+"/"+String(x.d.getMonth()+1).padStart(2,"0"),
+      lab: d.days.length<=7 ? wd(x,"narrow") : ((i===0 || x.d.getDate()===1 || x.d.getDate()%5===0) ? String(x.d.getDate()) : "")})); }
+  const max=Math.max(1, ...cols.map(c=>c.v)), few=cols.length<=14, pk=cols[Biz.pick];
+  return '<div class="card"><label>'+(d.range==="365"?"ביקורים לפי חודש":"ביקורים לפי יום")+'</label>'
+    +'<div class="bz-bars'+(few?"":" many")+'" dir="ltr">'+cols.map((c,i)=>'<button type="button" class="bz-col'+(i===Biz.pick?" on":"")+'" onclick="bizPick('+i+')" aria-label="'+esc(c.full)+': '+c.v+'">'
+      +(few?'<span class="num">'+c.v+'</span>':'')+'<i style="height:'+(c.v?Math.max(4,Math.round(100*c.v/max)):0)+'%"></i></button>').join("")+'</div>'
+    +'<div class="bz-ax" dir="ltr">'+cols.map(c=>'<span class="num" data-noi18n>'+esc(c.lab)+'</span>').join("")+'</div>'
+    +'<div class="muted bz-note">'+(pk ? '<span data-noi18n>'+esc(pk.full)+'</span> · <b class="num">'+pk.v+'</b> ביקורים' : 'לחיצה על עמודה מציגה את הפירוט שלה')+'</div></div>';
+}
+function bizHours(d){
+  const max=Math.max(...d.hours), top=d.hours.indexOf(max), p=n=>String(n).padStart(2,"0")+":00";
+  if(!max) return "";
+  return '<div class="card"><label>באילו שעות נכנסים</label>'
+    +'<div class="bz-hrs" dir="ltr">'+d.hours.map((v,i)=>'<i class="'+(v===max?"pk":"")+'" style="height:'+(v?Math.max(4,Math.round(100*v/max)):0)+'%" title="'+p(i)+' · '+v+'"></i>').join("")+'</div>'
+    +'<div class="bz-ax bz-hax" dir="ltr">'+["00","06","12","18","23"].map(x=>'<span class="num">'+x+'</span>').join("")+'</div>'
+    +'<div class="muted bz-note">השעה העמוסה: <span class="num" dir="ltr">'+p(top)+'</span> עד <span class="num" dir="ltr">'+p((top+1)%24)+'</span></div></div>';
+}
+function bizConnect(){
+  return '<div class="card"><label>חיבור לנתוני האתר</label>'
+    +'<div class="muted">האתר כבר סופר כניסות ולחיצות. כדי לראות אותן כאן מדביקים פעם אחת מפתח גישה, והוא נשמר לכל המנהלים.</div>'
+    +'<ol class="bz-steps"><li>נכנסים לחשבון GoatCounter של האתר.</li><li>למעלה לוחצים על שם המשתמש ואז על API.</li><li>יוצרים מפתח חדש עם הרשאת קריאת נתונים בלבד.</li><li>מעתיקים את המפתח ומדביקים אותו כאן.</li></ol>'
+    +'<div class="field" style="margin:10px 0 0"><label for="bztok">מפתח גישה</label><input id="bztok" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200"></div>'
+    +'<div class="rowline wrap" style="margin-top:10px"><button class="btn primary" id="bztokbtn" onclick="bizSaveTok()">חבר</button></div>'
+    +'<div class="muted bz-note" id="bztokmsg" role="status" hidden></div></div>';
+}
+function bizPaint(){
+  const box=document.getElementById("bzbox"); if(!box) return;
+  const ref=document.getElementById("bzref"), seg=document.getElementById("bzseg"), on=!!bizTok();
+  if(ref) ref.hidden=!on; if(seg) seg.hidden=!on;
+  if(!on){ box.innerHTML=bizConnect(); return; }
+  if(Biz.state==="load" && !Biz.data){ box.innerHTML='<div class="card muted">טוען את נתוני האתר…</div>'; return; }
+  if(Biz.state==="err"){
+    box.innerHTML='<div class="card"><b>'+(Biz.err==="auth"?"⚠️ מפתח הגישה כבר לא תקף":(Biz.err==="net"?"⚠️ אין חיבור לאינטרנט":"⚠️ הנתונים לא נטענו"))+'</b>'
+      +'<div class="muted" style="margin-top:6px">'+(Biz.err==="auth"?"ייתכן שהמפתח נמחק או הוחלף ב-GoatCounter. מנתקים ומחברים עם מפתח חדש.":"הנתונים עצמם לא נפגעו. אפשר לנסות שוב.")+'</div>'
+      +'<div class="rowline wrap" style="margin-top:12px"><button class="btn small primary" onclick="bizLoad(true)">נסה שוב</button>'
+      +(Biz.err==="auth"?'<button class="btn small" onclick="bizForget()">נתק</button>':'')+'</div></div>';
+    return;
+  }
+  const d=Biz.data; if(!d || d.range!==Biz.range){ box.innerHTML='<div class="card muted">טוען את נתוני האתר…</div>'; return; }
+  const pct = d.visits ? (Math.round(1000*d.leads/d.visits)/10) : 0, diff = d.prev===null ? null : d.visits-d.prev;
+  const prevT = {"1":"מאתמול","7":"מהשבוע הקודם","30":"מ-30 הימים הקודמים"}[d.range];
+  let h='<div class="bz-kpis">'
+    +'<div class="bz-kpi"><b class="num">'+d.visits+'</b><span>ביקורים</span>'+(diff===null||!prevT?'':'<em class="'+(diff>0?"up":(diff<0?"dn":""))+'"><span data-noi18n dir="ltr">'+(diff>0?"▲ ":(diff<0?"▼ ":""))+Math.abs(diff)+'</span> '+prevT+'</em>')+'</div>'
+    +'<div class="bz-kpi"><b class="num">'+d.leads+'</b><span>פניות</span><em>WhatsApp, חיוג ומייל</em></div>'
+    +'<div class="bz-kpi"><b class="num" dir="ltr">'+pct+'%</b><span>פנו מתוך המבקרים</span></div></div>';
+  if(!d.visits && !d.contact.length && !d.cats.length){
+    box.innerHTML=h+'<div class="card muted">עדיין אין כניסות לאתר בתקופה הזאת.</div>'+bizFoot(); return;
+  }
+  if(d.range!=="1") h+=bizBars(d);
+  h+=bizHours(d);
+  if(d.src.length){ const m=d.src[0].c; h+='<div class="card"><label>מאיפה הגיעו</label>'+d.src.map(x=>bizRow(x,m)).join("")+'</div>'; }
+  if(d.contact.length){ const m=Math.max(...d.contact.map(x=>x.c)); h+='<div class="card"><label>פניות: על מה לחצו כדי ליצור קשר</label>'+d.contact.map(x=>bizRow(x,m,!x.lead)).join("")
+    +(d.contact.some(x=>!x.lead)?'<div class="muted bz-note">השורות האפורות הן מעבר לעמוד אחר שלנו, ולא נספרות כפנייה.</div>':'')+'</div>'; }
+  if(d.cats.length){ const m=d.cats[0].c, list=Biz.allCats?d.cats:d.cats.slice(0,4); h+='<div class="card"><label>אילו תחומים עניינו</label>'+list.map(x=>bizRow(x,m)).join("")
+    +(d.cats.length>list.length?'<button class="btn small bz-more" onclick="bizMoreCats()">הצג את כל התחומים</button>':'')+'</div>'; }
+  if(d.photos.length) h+='<div class="card"><label>התמונות שהכי הגדילו</label><div class="bz-pics">'+d.photos.map(x=>
+      '<a href="'+BIZ_SITE+'?view=works&amp;cat='+x.cat+'&amp;img='+x.n+'" target="_blank" rel="noopener noreferrer"><img src="'+BIZ_SITE+'assets/g/'+x.cat+'-'+String(x.n).padStart(3,"0")+'-t.webp" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">'
+      +'<em class="num">'+x.c+'</em><span>'+esc(BIZ_CATS[x.cat])+' <span class="num">'+x.n+'</span></span></a>').join("")+'</div></div>';
+  const dv=d.dev, ds=dv.phone+dv.tablet+dv.desktop+dv.unknown, pc=v=>Math.round(100*v/(ds||1))+"%", ps=d.places.reduce((s,x)=>s+x.c,0);
+  const pill=(t,v,raw)=>'<div class="bz-pill"><span'+(raw?' dir="auto" data-noi18n':'')+'>'+esc(t)+'</span><b class="num" dir="ltr">'+v+'</b></div>';
+  if(ds || ps) h+='<div class="two bz-two">'
+    +(ds?'<div class="card"><label>מכשיר</label>'+pill("טלפון",pc(dv.phone))+pill("מחשב",pc(dv.desktop))+pill("טאבלט",pc(dv.tablet))+(dv.unknown?pill("לא ידוע",pc(dv.unknown)):"")+'</div>':'')
+    +(ps?'<div class="card"><label>מדינה</label>'+d.places.map(x=>pill(x.t, Math.round(100*x.c/ps)+"%", x.raw)).join("")+'</div>':'')+'</div>';
+  if(d.other.length){ const m=d.other[0].c; h+='<div class="card"><label>לחיצות נוספות באתר</label>'+d.other.map(x=>bizRow(x,m,true)).join("")+'</div>'; }
+  box.innerHTML=h+bizFoot();
+}
+function bizFoot(){
+  const mins=Math.max(0, Math.round((Date.now()-Biz.at)/60000));
+  return '<div class="muted bz-foot">'+(mins<1?"עודכן עכשיו":'עודכן <span>לפני '+mins+' דק׳</span>')+(Biz.state==="load"?" · מרענן…":"")
+    +' · המספרים סופרים אנשים, לא מזהים אותם</div>'
+    +'<div class="bz-foot"><button class="btn small" onclick="bizForget()">נתק את נתוני האתר</button></div>';
+}
 
 i18nStart();
 render();
