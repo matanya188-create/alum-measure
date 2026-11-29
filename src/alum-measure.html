@@ -6114,10 +6114,16 @@ function bizSpan(range, back){
   return {n:n, from:from, start:iso(from), end:iso(to)};
 }
 function bizWait(ms){ return new Promise(r=>setTimeout(r,ms)); }
-async function bizGet(path, q, tok, again){
+/* GoatCounter מרשה 4 בקשות בשנייה, והדפדפן שולח לפני כל בקשה גם בקשת בדיקה (preflight) שנספרת אף היא.
+   בקשת בדיקה שנחסמת נראית לדפדפן כמו "אין רשת". לכן: רווח קבוע בין בקשות, וניסיון חוזר לפני שמכריזים על תקלה. */
+let bizNextAt=0;
+async function bizGet(path, q, tok, tries){
+  tries=tries||0;
   const u=GC_API+path+"?"+Object.keys(q).map(k=>encodeURIComponent(k)+"="+encodeURIComponent(q[k])).join("&");
-  let r; try{ r=await fetch(u,{headers:{"Authorization":"Bearer "+tok}, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"}); }catch(e){ throw {k:"net"}; }
-  if(r.status===429 && !again){ await bizWait(1200); return bizGet(path,q,tok,true); }
+  const gap=bizNextAt-Date.now(); bizNextAt=Math.max(Date.now(), bizNextAt)+560; if(gap>0) await bizWait(gap);
+  let r; try{ r=await fetch(u,{headers:{"Authorization":"Bearer "+tok}, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"}); }
+  catch(e){ if(tries<2 && navigator.onLine!==false){ bizNextAt=Date.now()+1300; return bizGet(path,q,tok,tries+1); } throw {k:"net"}; }
+  if(r.status===429 && tries<2){ bizNextAt=Date.now()+1300; return bizGet(path,q,tok,tries+1); }
   if(r.status===401 || r.status===403) throw {k:"auth"};
   if(!r.ok) throw {k:"http"};
   try{ return await r.json(); }catch(e){ throw {k:"http"}; }
@@ -6191,7 +6197,6 @@ async function bizLoad(force){
     const sp=bizSpan(range), q={start:sp.start, end:sp.end};
     const tot=await bizGet("/stats/total", q, tok);
     const hits=await bizGet("/stats/hits", Object.assign({limit:100, daily:"true"}, q), tok);
-    await bizWait(260);
     /* מקורות, מכשירים ומדינות נספרים אצל GoatCounter גם על לחיצות (אירועים), ואז מבקר אחד נספר כמה פעמים.
        לכן מבקשים אותם רק על עמודים אמיתיים. אם השרת דוחה את הסינון, חוזרים לבקשה הרגילה. */
     const ids=(Array.isArray(hits&&hits.hits)?hits.hits:[]).filter(h=>h && !h.event && Number.isInteger(h.path_id) && h.path_id>0).map(h=>h.path_id).slice(0,60);
@@ -6203,7 +6208,6 @@ async function bizLoad(force){
     };
     const refs=await only("/stats/toprefs", Object.assign({limit:20}, q));
     const sizes=await only("/stats/sizes", q);
-    await bizWait(260);
     const locs=await only("/stats/locations", Object.assign({limit:10}, q));
     let prev=null;
     if(range!=="365"){ const b=bizSpan(range,true); try{ prev=await bizGet("/stats/total", {start:b.start, end:b.end}, tok); }catch(e){} }
