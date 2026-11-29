@@ -1286,6 +1286,7 @@ function renderRoute(){
   if(parts[0]!=="activity") cloudActivityStop();
   if(parts[0]!=="team") cloudTeamStop();
   if(parts[0]!=="cal" && parts[0]!=="tasks") calStop();
+  if(parts[0]!=="sim" || !gateOpen()) simDispose3D();
   if(!gateOpen()){   /* בלי התחברות לצוות — רק מסך הכניסה, מכל כתובת */
     if(parts.length){ try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){} }
     app.innerHTML = viewGate(); window.scrollTo(0,0); return;
@@ -2115,18 +2116,19 @@ function simFromItem(it){
     wings: T.door ? 1 : T.fixedAll ? 0 : Math.max(2, T.sashes||2),
     fixW: parseFloat(it.fixW) ? parseFloat(it.fixW)*cf : 80,
     fixSide: it.fixSide||"right",
-    box: !!it.box || !!T.rollerBox,
+    box: !!it.box || !!T.rollerBox, shutterOp: it.op==="rope" ? "rope" : "electric", shutterSide: (it.op==="rope" ? it.ropeSide : it.elecSide)==="left" ? "left" : "right",
     w: parseFloat(it.width) ? parseFloat(it.width)*cf : 120,
     h: parseFloat(it.height) ? parseFloat(it.height)*cf : 100,
     profile: (it.profile && it.profile!=="other") ? it.profile : "7000",
     color: it.color||"", glass: gl, handleSide: it.handleSide||"right",
+    openDir: (it.openDir==="toright"||it.openDir==="toleft"||it.openDir==="center") ? it.openDir : "",
     vLines:v, hLines:h
   };
 }
 
 let simViewMode="3d";
 function viewSim(){
-  const has3D = (typeof THREE!=="undefined");
+  const has3D = sim3dOK();
   const mode = (simViewMode==="3d"&&!has3D) ? "2d" : simViewMode;
   let stage="";
   if(mode==="3d"){
@@ -2136,9 +2138,11 @@ function viewSim(){
     +'<button class="ovlbtn" title="מסך מלא" onclick="App.simFull()">⛶</button>'
     +'<button class="ovlbtn" title="שמור תמונה" onclick="App.simShare()">📷</button>'
     +'</div></div>'
+    +'<div class="sim-tools" id="sim3dbar"><span class="muted">טוען את ההדמיה…</span></div>'
     +'<div class="sim-hint">גוררים כדי לסובב, גלגלת או צביטה כדי להתקרב. חלוקות מציירים בתצוגת החזית.</div>';
   } else {
-    stage='<svg id="sim2d" class="sim-2d" viewBox="0 0 360 300"></svg>'
+    stage=((simViewMode==="3d"&&!has3D)?'<div class="sim-hint" style="margin:0 0 8px">המכשיר הזה לא מציג תלת־ממד, לכן מוצגת החזית.</div>':'')
+    +'<svg id="sim2d" class="sim-2d" viewBox="0 0 360 300"></svg>'
     +'<div class="sim-hint">קו ישר באצבע מתיישר לבד; ציור חופשי גדול — קשת, מלבן או עיגול — הופך לצורה נקייה על הכנף. לחיצה על קו/צורה בוחרת למחיקה, לחיצה בצד מנקה את הסימון.</div>'
     +'<div class="sim-tools">'
     +'<button class="btn small" onclick="App.simAdd(\'v\')">➕ חלוקה אנכית</button>'
@@ -2163,10 +2167,14 @@ function viewSim(){
 }
 
 function afterSimRender(){
-  if(simViewMode==="3d" && typeof THREE!=="undefined"){
+  if(simViewMode==="3d" && sim3dOK()){
     const cv=document.getElementById("sim3dcv");
-    if(cv){ initSim3D(cv); buildSimWindow(); }
+    if(cv) ae3dLoad().then(()=>{
+      if(!cv.isConnected) return;
+      try{ initSim3D(cv); buildSimWindow(); }catch(e){ console.error(e); sim3dGiveUp(); }
+    }).catch(()=>sim3dGiveUp());
   } else {
+    simDispose3D();
     renderSim2D();
     attachSim2DHandlers();
   }
@@ -2558,10 +2566,27 @@ function renderSimControls(){
     : '<div class="field" style="margin:12px 0 0"><label>מבנה (כנפיים)</label><div class="seg">'
       +wingOpts.map(o=>segBtn(wingCur===o[0],o[1],"App.simWings("+o[0]+")")).join("")
       +'</div></div>')
+  +((simIsSlide()&&wingCur>=2)
+    ? (function(){ const dflt=wingCur>=4?"center":(sim.handleSide==="left"?"toright":"toleft");
+        const cur=(sim.openDir==="toright"||sim.openDir==="toleft"||(sim.openDir==="center"&&wingCur>=4))?sim.openDir:dflt;
+        return '<div class="field" style="margin:12px 0 0"><label>כיוון פתיחה</label><div class="seg">'
+        +(wingCur>=4?segBtn(cur==="center","מהאמצע","App.simSet('openDir','center')"):"")
+        +segBtn(cur==="toright","כולן לימין","App.simSet('openDir','toright')")
+        +segBtn(cur==="toleft","כולן לשמאל","App.simSet('openDir','toleft')")
+        +'</div></div>'; })()
+    : "")
   +'<div class="field" style="margin:12px 0 0"><label>ארגז תריס</label><div class="seg">'
   +segBtn(!sim.box,"בלי","App.simBox(false)")
   +segBtn(!!sim.box,"עם ארגז","App.simBox(true)")
   +'</div></div>'
+  +(sim.box ? '<div class="field" style="margin:12px 0 0"><label>הפעלת הגלילה</label><div class="seg">'
+    +segBtn(sim.shutterOp!=="rope","חשמל","App.simSet('shutterOp','electric')")
+    +segBtn(sim.shutterOp==="rope","חבל","App.simSet('shutterOp','rope')")
+    +'</div></div>'
+    +'<div class="field" style="margin:12px 0 0"><label>צד ההפעלה (במבט מבפנים)</label><div class="seg">'
+    +segBtn(sim.shutterSide!=="left","ימין","App.simSet('shutterSide','right')")
+    +segBtn(sim.shutterSide==="left","שמאל","App.simSet('shutterSide','left')")
+    +'</div></div>' : "")
   +'<div class="field" style="margin:12px 0 0"><label>יישומים</label><div class="klil-tabs">'+presets+'</div></div>'
   +(kindCur==="doorfix"
     ? '<div class="field" style="margin:12px 0 0"><label>מידות (ס״מ)</label>'
@@ -2594,314 +2619,59 @@ function renderSimControls(){
   +'</div>';
 }
 
-/* ---------- 3D ---------- */
-let sim3d=null;
-function initSim3D(canvas){
-  if(sim3d){
-    if(sim3d.renderer.domElement===canvas) return sim3d;
-    try{ cancelAnimationFrame(sim3d.raf); sim3d.renderer.dispose(); }catch(e){}
-    sim3d=null;
-  }
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(42, (canvas.clientWidth||300)/(canvas.clientHeight||340), 0.1, 100);
-  const renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
-  renderer.setSize(canvas.clientWidth||300, canvas.clientHeight||340, false);
-  if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.95;
-  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  // רקע סטודיו מדורג (כהה מספיק כדי שמסגרת בהירה תבלוט)
-  try{ const cb=document.createElement("canvas"); cb.width=8; cb.height=128; const bx=cb.getContext("2d");
-    const bg=bx.createLinearGradient(0,0,0,128); bg.addColorStop(0,"#c8cfd9"); bg.addColorStop(0.6,"#aeb6c2"); bg.addColorStop(1,"#8f97a4");
-    bx.fillStyle=bg; bx.fillRect(0,0,8,128); scene.background=new THREE.CanvasTexture(cb); }catch(e){}
-  // סביבה משתקפת — ברק/השתקפות אמיתיים למתכת ולזכוכית
-  try{
-    const pmrem=new THREE.PMREMGenerator(renderer);
-    const cv2=document.createElement("canvas"); cv2.width=16; cv2.height=64;
-    const cx2=cv2.getContext("2d");
-    const grd=cx2.createLinearGradient(0,0,0,64);
-    grd.addColorStop(0,"#ffffff"); grd.addColorStop(0.5,"#ccd5e1"); grd.addColorStop(1,"#7c8894");
-    cx2.fillStyle=grd; cx2.fillRect(0,0,16,64);
-    const tex=new THREE.CanvasTexture(cv2); tex.mapping=THREE.EquirectangularReflectionMapping;
-    scene.environment=pmrem.fromEquirectangular(tex).texture; tex.dispose(); pmrem.dispose();
-  }catch(e){}
-  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f96,0.24));
-  const key=new THREE.DirectionalLight(0xfff4e4,1.05); key.position.set(3.5,5,4.5); key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024); key.shadow.camera.near=1; key.shadow.camera.far=22;
-  key.shadow.camera.left=-3.2; key.shadow.camera.right=3.2; key.shadow.camera.top=3.2; key.shadow.camera.bottom=-3.2; key.shadow.bias=-0.0007; scene.add(key);
-  const fill=new THREE.DirectionalLight(0xffffff,0.3); fill.position.set(-4,2.5,-3); scene.add(fill);
-  // רצפת סטודיו לקבלת צל רך
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(24,24), new THREE.ShadowMaterial({opacity:0.26}));
-  ground.rotation.x=-Math.PI/2; ground.position.y=-1.55; ground.receiveShadow=true; scene.add(ground);
-  const group=new THREE.Group(); scene.add(group);
-  sim3d={renderer,scene,camera,group,rot:{x:0.15,y:-0.55},dist:5.2,needs:true};
-  let drag=false,px=0,py=0,pinch=0;
-  canvas.addEventListener("pointerdown",e=>{drag=true;px=e.clientX;py=e.clientY;try{canvas.setPointerCapture(e.pointerId);}catch(x){}});
-  canvas.addEventListener("pointermove",e=>{ if(!drag)return; sim3d.rot.y+=(e.clientX-px)*0.01; sim3d.rot.x=Math.max(-1.2,Math.min(1.2,sim3d.rot.x+(e.clientY-py)*0.01)); px=e.clientX;py=e.clientY; sim3d.needs=true; });
-  canvas.addEventListener("pointerup",()=>{drag=false;});
-  canvas.addEventListener("pointercancel",()=>{drag=false;});
-  canvas.addEventListener("wheel",e=>{ e.preventDefault(); sim3d.dist=Math.max(2.6,Math.min(9,sim3d.dist+(e.deltaY>0?0.4:-0.4))); sim3d.needs=true; },{passive:false});
-  canvas.addEventListener("touchmove",e=>{ if(e.touches.length===2){ const a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if(pinch) { sim3d.dist=Math.max(2.6,Math.min(9,sim3d.dist+(pinch-d)*0.012)); sim3d.needs=true; } pinch=d; e.preventDefault(); } },{passive:false});
-  canvas.addEventListener("touchend",()=>{pinch=0;});
-  function loop(){ if(!sim3d) return; if(sim3d.needs){ sim3d.needs=false; group.rotation.set(sim3d.rot.x,sim3d.rot.y,0); camera.position.set(0,0,sim3d.dist); camera.lookAt(0,0,0); renderer.render(scene,camera); } sim3d.raf=requestAnimationFrame(loop); }
-  loop();
-  return sim3d;
+/* ---------- 3D: מנוע AE3D המשותף לאפליקציה ולאתר (ae3d.min.js, נטען רק בכניסה להדמיה) ---------- */
+var simV=null, simVCanvas=null, sim3dFail=false, simOpen=false, simNight=false, simOpenMode="turn", simShut=false;
+function webglOK(){ try{ return !!(window.WebGL2RenderingContext && document.createElement("canvas").getContext("webgl2")); }catch(e){ return false; } }
+function sim3dOK(){ return !sim3dFail && webglOK(); }
+function ae3dLoad(){
+  if(window.AE3D && window.AE3D.mount) return Promise.resolve();
+  if(ae3dLoad.p) return ae3dLoad.p;
+  ae3dLoad.p=new Promise((res,rej)=>{
+    const s=document.createElement("script"); s.src="ae3d.min.js";
+    s.onload=()=>res(); s.onerror=()=>{ ae3dLoad.p=null; rej(new Error("ae3d")); };
+    document.head.appendChild(s);
+  });
+  return ae3dLoad.p;
 }
-function simDisposeGroup(g){ g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } }); while(g.children.length) g.remove(g.children[0]); }
-function simResize3D(){
-  if(!sim3d) return;
-  const cv=sim3d.renderer.domElement; if(!cv||!cv.isConnected) return;
-  const w=cv.clientWidth||300, h=cv.clientHeight||340;
-  sim3d.renderer.setSize(w,h,false);
-  sim3d.camera.aspect=w/h; sim3d.camera.updateProjectionMatrix();
-  sim3d.needs=true;
-}
-document.addEventListener("fullscreenchange",()=>setTimeout(simResize3D,60));
-window.addEventListener("resize",simResize3D);
-/* פרמטרים ריאליים לכל משפחת פרופיל: face=קו-ראייה, depth=עומק, sash=מסגרת-כנף */
-const FAM3D={
-  minimal:  {face:0.055, depth:0.16, sash:0.05, bead:0.02},
-  standard: {face:0.10,  depth:0.20, sash:0.075,bead:0.025},
-  heavy:    {face:0.15,  depth:0.28, sash:0.11, bead:0.03},
-  belgian:  {face:0.05,  depth:0.15, sash:0.045,bead:0.02, bars:true}
-};
-/* --- הטכניקה של קונפיגורטור קליל, בגרסה פרוצדורלית: חתך פרופיל אמיתי שנסחף
-   סביב מלבן. כל נקודת-חתך מייצרת לולאה מלבנית בהזחה שלה — פינות 45° נוצרות
-   מעצמן, וחתך הפרופיל נשאר מדויק בכל מידה (בלי מתיחה ובלי morph targets). --- */
-function sweepRing(contour,W,H,mat){
-  const pos=[];
-  const quad=(v0,v1,v2,v3)=>{ pos.push(v0[0],v0[1],v0[2],v1[0],v1[1],v1[2],v2[0],v2[1],v2[2], v0[0],v0[1],v0[2],v2[0],v2[1],v2[2],v3[0],v3[1],v3[2]); };
-  for(let i=0;i<contour.length;i++){
-    const a=contour[i], b=contour[(i+1)%contour.length];
-    const ax=W/2-a[0], ay=H/2-a[0], bx=W/2-b[0], by=H/2-b[0], za=a[1], zb=b[1];
-    quad([-ax,ay,za],[ax,ay,za],[bx,by,zb],[-bx,by,zb]);         // עליון
-    quad([ax,ay,za],[ax,-ay,za],[bx,-by,zb],[bx,by,zb]);         // ימין
-    quad([ax,-ay,za],[-ax,-ay,za],[-bx,-by,zb],[bx,-by,zb]);     // תחתון
-    quad([-ax,-ay,za],[-ax,ay,za],[-bx,by,zb],[-bx,-by,zb]);     // שמאל
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-  geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,mat);
-  mesh.castShadow=true; mesh.receiveShadow=true;
-  return mesh;
-}
-/* חתך משקוף: פאה קדמית עם שיפוע, מדרגת-רובד פנימית לכנף */
-function frameContour(f,D){ const d=D/2; return [
-  [0,-d],[0,d],[f*0.16,d],[f*0.22,d*0.84],[f*0.84,d*0.84],[f*0.92,d*0.45],[f,d*0.36],[f,-d]
-];}
-/* חתך כנף: פאה עם פס-זיגוג מדורג לכיוון הזכוכית */
-function sashContour(s,D){ const d=D/2; return [
-  [0,-d],[0,d],[s*0.14,d],[s*0.2,d*0.78],[s*0.78,d*0.78],[s*0.88,d*0.28],[s,d*0.2],[s,-d]
-];}
-let simViewTex=null, simWallTex=null, simFloorTex=null, simPaversTex=null, simStuccoTex=null;
-function simGetViewTex(){
-  if(!simViewTex){
-    simViewTex=new THREE.TextureLoader().load(VIEW_IMG,function(){ if(sim3d) sim3d.needs=true; });
-  }
-  return simViewTex;
-}
-function simRepeatTex(file,rx,ry){
-  const t=new THREE.TextureLoader().load(file,function(){ if(sim3d) sim3d.needs=true; });
-  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry);
-  if(THREE.sRGBEncoding) t.encoding=THREE.sRGBEncoding;
-  return t;
-}
-/* קיר טרוורטין: UV של ExtrudeGeometry = מטרים, אריח כל ~1.8מ'; רצפת פרקט: מישור פנים */
-function simGetWallTex(){ if(!simWallTex) simWallTex=simRepeatTex("wall.jpg",0.55,0.55); return simWallTex; }
-function simGetFloorTex(){ if(!simFloorTex) simFloorTex=simRepeatTex("floor.jpg",7,3); return simFloorTex; }
-function simGetPaversTex(){ if(!simPaversTex) simPaversTex=simRepeatTex("pavers.jpg",13,2.6); return simPaversTex; }
-function simGetStuccoTex(){ if(!simStuccoTex) simStuccoTex=simRepeatTex("stucco.jpg",0.9,0.9); return simStuccoTex; }
-function buildSimWindow(){
-  if(!sim3d) return;
-  const g=sim3d.group; simDisposeGroup(g);
+function simDispose3D(){ if(simV){ try{ simV.dispose(); }catch(e){} } simV=null; simVCanvas=null; }
+/* מכשיר שלא מצליח להציג תלת-ממד: עוברים לחזית במקום מסך שגיאה */
+function sim3dGiveUp(){ sim3dFail=true; simDispose3D(); render(); }
+/* ה-spec למנוע = מצב ההדמיה, בתוספת מה שנגזר מטבלאות האפליקציה (משפחת פרופיל, הזזה/ציר, גוון הידית) */
+function simSpec(){
   const P=PROF(sim.profile)||{};
-  const fam=P.style||"standard";
-  const simKind=sim.kind||"window";
-  /* דלת = כנפי ציר עד הרצפה; ויטרינה = הזזה עד הרצפה; חלון = לפי הפרופיל */
-  const kind = (simKind==="door"||simKind==="doorfix") ? "hinge" : simKind==="vitrina" ? "slide" : (P.kind||"slide");
-  const FP=FAM3D[fam]||FAM3D.standard;
-  /* קנה מידה פיזי: יחידה אחת = מטר; חדר בגובה 2.80 */
-  const FLOOR=-1.35, CEIL=1.45;
-  const boxH=sim.box?SIM_BOX_CM/100:0;
-  let wTot=(parseFloat(sim.w)||120);
-  if(simKind==="doorfix") wTot+=Math.max(20,parseFloat(sim.fixW)||80);
-  const Wd=Math.min(4.0,Math.max(0.5,wTot/100));
-  const Hd=Math.min(2.7-boxH,Math.max(0.5,(parseFloat(sim.h)||100)/100));
-  const sill = simKind==="window" ? Math.max(0.05,Math.min(0.9,(CEIL-FLOOR)-Hd-boxH-0.08)) : 0;
-  const yC=FLOOR+sill+Hd/2;
-  const D=FP.depth, ff=FP.face, ss=FP.sash;
-  const base=new THREE.Color(colorToHex(sim.color));
-  const alu=new THREE.MeshStandardMaterial({color:base.clone(),metalness:0.8,roughness:0.36,envMapIntensity:1.1});
-  const aluD=new THREE.MeshStandardMaterial({color:base.clone().multiplyScalar(0.76),metalness:0.8,roughness:0.46,envMapIntensity:1.0});
-  // זכוכית שקופה ומשקפת סביבה (בלי transmission, לרינדור אמין בכל מכשיר)
-  const glassMat=new THREE.MeshStandardMaterial({color:0xdfeef1,transparent:true,opacity:0.22,metalness:0.5,roughness:0.05,envMapIntensity:1.5,side:THREE.DoubleSide});
-  /* המכלול (משקוף+כנפיים) שקוע בעובי הקיר — הפאה הקדמית בקו 0 עם פני הקיר הפנימי */
-  const win=new THREE.Group(); win.position.set(0,yC,-0.02-D/2); g.add(win);
-  const box=(w,h,d,x,y,z,m)=>{ const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.012,w),Math.max(0.012,h),Math.max(0.012,d)),m||alu); me.position.set(x,y,z); me.castShadow=true; me.receiveShadow=true; win.add(me); };
-  // ----- חדר: קיר עם פתח במקום ובמידות האמיתיים, רצפה, ונוף בחוץ -----
-  const wallMat=new THREE.MeshStandardMaterial({color:0xffffff,map:simGetWallTex(),roughness:0.9,metalness:0,envMapIntensity:0.12});
-  const wShape=new THREE.Shape();
-  wShape.moveTo(-4.2,FLOOR-0.01); wShape.lineTo(4.2,FLOOR-0.01); wShape.lineTo(4.2,2.5); wShape.lineTo(-4.2,2.5); wShape.closePath();
-  const yB=FLOOR+sill, yT=yB+Hd+boxH;
-  const hole=new THREE.Path();
-  hole.moveTo(-Wd/2,yB); hole.lineTo(Wd/2,yB); hole.lineTo(Wd/2,yT); hole.lineTo(-Wd/2,yT); hole.closePath();
-  wShape.holes.push(hole);
-  const wall=new THREE.Mesh(new THREE.ExtrudeGeometry(wShape,{depth:0.24,bevelEnabled:false}),wallMat);
-  wall.position.z=-0.26; wall.receiveShadow=true; g.add(wall);
-  /* חיפוי חוץ — שליכט צבעוני; הפתח החיצוני בגובה החלון בלבד:
-     ארגז התריס מוסתר בקיר ומבחוץ לא רואים אותו בכלל */
-  const sShape=new THREE.Shape();
-  sShape.moveTo(-4.2,FLOOR-0.01); sShape.lineTo(4.2,FLOOR-0.01); sShape.lineTo(4.2,2.5); sShape.lineTo(-4.2,2.5); sShape.closePath();
-  const sHole=new THREE.Path();
-  sHole.moveTo(-Wd/2,yB); sHole.lineTo(Wd/2,yB); sHole.lineTo(Wd/2,yB+Hd); sHole.lineTo(-Wd/2,yB+Hd); sHole.closePath();
-  sShape.holes.push(sHole);
-  const stucco=new THREE.Mesh(new THREE.ExtrudeGeometry(sShape,{depth:0.012,bevelEnabled:false}),
-    new THREE.MeshStandardMaterial({color:0xffffff,map:simGetStuccoTex(),roughness:0.95,metalness:0,envMapIntensity:0.1}));
-  stucco.position.z=-0.274; stucco.receiveShadow=true; g.add(stucco);
-  /* סגירת עומק מעל המשקוף בצד החוץ כשיש ארגז — כדי שלא ייראה חלל בזווית */
-  if(boxH>0){
-    const lint=new THREE.Mesh(new THREE.BoxGeometry(Wd,boxH,0.05),wallMat);
-    lint.position.set(0,yC+Hd/2+boxH/2,-0.235); lint.receiveShadow=true; g.add(lint);
-  }
-  /* הלבשות פנים — מסגרת שטוחה ברוחב 2 ס"מ בקו 0, מכסה את תפר ההתקנה (ס"מ על הקיר, ס"מ על המשקוף) */
-  const openH=Hd+boxH;
-  const hal=sweepRing([[0,0],[0,0.012],[0.02,0.012],[0.02,0]],Wd+0.02,openH+0.02,alu);
-  hal.position.set(0,FLOOR+sill+openH/2,-0.02); g.add(hal);
-  /* רצפת פנים: פרקט; רצפת חוץ: ריצוף טרוורטין בדוגמה צרפתית */
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,7),new THREE.MeshStandardMaterial({color:0xffffff,map:simGetFloorTex(),roughness:0.75,metalness:0,envMapIntensity:0.12}));
-  floor.rotation.x=-Math.PI/2; floor.position.set(0,FLOOR-0.004,3.35); floor.receiveShadow=true; g.add(floor);
-  const pav=new THREE.Mesh(new THREE.PlaneGeometry(16,3.1),new THREE.MeshStandardMaterial({color:0xffffff,map:simGetPaversTex(),roughness:0.85,metalness:0,envMapIntensity:0.1}));
-  pav.rotation.x=-Math.PI/2; pav.position.set(0,FLOOR-0.006,-1.72); pav.receiveShadow=true; g.add(pav);
-  const back=new THREE.Mesh(new THREE.PlaneGeometry(17,8.5),new THREE.MeshBasicMaterial({map:simGetViewTex()}));
-  back.position.set(0,0.6,-3.2); g.add(back);
-  // ----- משקוף: חתך אמיתי שנסחף עם פינות 45° -----
-  win.add(sweepRing(frameContour(ff,D),Wd,Hd,alu));
-  // ארגז תריס בצבע הפרופיל, יושב על המשקוף בתוך הפתח
-  if(boxH>0){
-    box(Wd,boxH,D*1.06,0,Hd/2+boxH/2,0.01,alu);
-    box(Wd,0.014,D*1.1,0,Hd/2+0.007,0.012,aluD); /* תפר תחתון */
-  }
-  const iW=Wd-2*ff, iH=Hd-2*ff;
-  const X=f=>-iW/2+f*iW, Y=f=>iH/2-f*iH;
-  // כנף עם חתך אמיתי + זכוכית + חלוקות מודבקות על הזכוכית
-  const sashD=D*0.62, barw=Math.max(0.02,ss*0.5);
-  function sashCell(cx,cy,w,h,z,ci){
-    const sr=sweepRing(sashContour(ss,sashD),w,h,alu);
-    sr.position.set(cx,cy,z); win.add(sr);
-    const gl=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.02,w-2*ss+0.02),Math.max(0.02,h-2*ss+0.02)),glassMat);
-    gl.position.set(cx,cy,z-0.01); gl.castShadow=false; gl.receiveShadow=false; win.add(gl);
-    const zBar=z+sashD/2*0.78+0.012, gw=w-2*ss, gh=h-2*ss;
-    sim.vLines.forEach(f=>{ const x=X(f);
-      if(x>cx-gw/2+barw && x<cx+gw/2-barw) box(barw,gh,0.016,x,cy,zBar,alu); });
-    sim.hLines.forEach(L=>{ const wgi=hlineWing(L);
-      if(wgi>=0 && wgi!==ci) return; /* קו של כנף אחרת */
-      const y=Y(hlineF(L));
-      if(y>cy-gh/2+barw && y<cy+gh/2-barw) box(gw,barw,0.016,cx,y,zBar,alu); });
-    /* צורות חופשיות שיושרו — קשת/מלבן/אליפסה על הזכוכית של הכנף */
-    const seg3=(x0,y0,x1,y1,ext)=>{ const len=Math.hypot(x1-x0,y1-y0); if(len<0.005) return;
-      const m=new THREE.Mesh(new THREE.BoxGeometry(len*(ext||1),barw,0.016),alu);
-      m.position.set((x0+x1)/2,(y0+y1)/2,zBar); m.rotation.z=Math.atan2(y1-y0,x1-x0);
-      m.castShadow=true; win.add(m); };
-    const hb=barw/2; /* חצי עובי פס — זקפים נעצרים בפני הפסים, בלי בליטות בפינות */
-    (sim.shapes||[]).forEach(s=>{
-      const wgi=shapeWing(s);
-      if(wgi>=0 && wgi!==ci) return;
-      const x0=X(s.x0), x1=X(s.x1), yT=Y(s.y0), yB2=Y(s.y1);
-      if(s.t==="rect"){
-        seg3(x0,yT,x1,yT); seg3(x0,yB2,x1,yB2);
-        seg3(x0,yB2+hb,x0,yT-hb); seg3(x1,yB2+hb,x1,yT-hb);
-      } else if(s.t==="ell"){
-        const cx2=(x0+x1)/2, cy2=(yT+yB2)/2, rx=(x1-x0)/2, ry=(yT-yB2)/2, N=16;
-        for(let q=0;q<N;q++){ const a0=q/N*2*Math.PI, a1=(q+1)/N*2*Math.PI;
-          seg3(cx2+rx*Math.cos(a0),cy2+ry*Math.sin(a0),cx2+rx*Math.cos(a1),cy2+ry*Math.sin(a1),1.06); }
-      } else if(s.t==="sq"){
-        seg3(x0,yB2,x0,yT-hb); seg3(x1,yB2,x1,yT-hb); seg3(x0,yT,x1,yT);
-      } else if(s.t==="sqd"){
-        seg3(x0,yT,x0,yB2+hb); seg3(x1,yT,x1,yB2+hb); seg3(x0,yB2,x1,yB2);
-      } else if(s.t==="archd"){
-        const rx=(x1-x0)/2, ry=Math.min(rx,(yT-yB2)*0.6), yS=yB2+ry, cx2=(x0+x1)/2, N=8;
-        seg3(x0,yT,x0,yS); seg3(x1,yT,x1,yS);
-        for(let q=0;q<N;q++){ const a0=Math.PI+q/N*Math.PI, a1=Math.PI+(q+1)/N*Math.PI;
-          seg3(cx2+rx*Math.cos(a0),yS+ry*Math.sin(a0),cx2+rx*Math.cos(a1),yS+ry*Math.sin(a1),1.06); }
-      } else {
-        const rx=(x1-x0)/2, ry=Math.min(rx,(yT-yB2)*0.6), yS=yT-ry, cx2=(x0+x1)/2, N=8;
-        seg3(x0,yB2,x0,yS); seg3(x1,yB2,x1,yS);
-        for(let q=0;q<N;q++){ const a0=Math.PI-q/N*Math.PI, a1=Math.PI-(q+1)/N*Math.PI;
-          seg3(cx2+rx*Math.cos(a0),yS+ry*Math.sin(a0),cx2+rx*Math.cos(a1),yS+ry*Math.sin(a1),1.06); }
-      }
-    });
-  }
-  const off=Math.min(0.06,D*0.22);
-  const wings=simWingCount();
-  /* ידית תלת-ממדית אמיתית — באותם מיקומים כמו בחזית, בגימור לפי הדגם שנבחר */
-  function buildHandles3D(){
-    if(!sim.handleOn || !sim.handleModel || wings===0) return;
-    const hsSet=handleSetFor(sim.profile);
-    let hcol=0xc6c9cd;
-    if(/black/.test(sim.handleModel)) hcol=0x232426;
-    else if(/white/.test(sim.handleModel)) hcol=0xf1f1ee;
-    else if(/brass/.test(sim.handleModel)) hcol=0xa5824f;
-    else if(hsSet===HANDLE_SETS.belgian||hsSet===HANDLE_SETS.art) hcol=0x8f7350;
-    else if(hsSet===HANDLE_SETS.bauhaus||hsSet===HANDLE_SETS.bold) hcol=0x2a2b2e;
-    const hmat=new THREE.MeshStandardMaterial({color:new THREE.Color(hcol),metalness:0.85,roughness:0.3,envMapIntensity:1.1});
-    const hy = (simKind==="door"||simKind==="doorfix") ? Math.max(-iH/2+0.2, 1.0-sill-Hd/2) : 0;
-    const mk=(hx,zFace,ori)=>{
-      const add=m=>{ m.castShadow=true; win.add(m); };
-      let m=new THREE.Mesh(new THREE.CylinderGeometry(0.027,0.027,0.012,18),hmat);
-      m.rotation.x=Math.PI/2; m.position.set(hx,hy,zFace+0.006); add(m);
-      m=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.032,14),hmat);
-      m.rotation.x=Math.PI/2; m.position.set(hx,hy,zFace+0.026); add(m);
-      const L=0.13, zL=zFace+0.044;
-      const dx=ori==="left"?-1:ori==="right"?1:0, dy=ori==="down"?-1:0;
-      m=new THREE.Mesh(new THREE.CylinderGeometry(0.0105,0.0105,L,14),hmat);
-      if(dx!==0) m.rotation.z=Math.PI/2;
-      m.position.set(hx+dx*L/2,hy+dy*L/2,zL); add(m);
-      m=new THREE.Mesh(new THREE.SphereGeometry(0.0135,14,10),hmat);
-      m.position.set(hx+dx*(L-0.006),hy+dy*(L-0.006),zL); add(m);
-    };
-    if(simKind==="doorfix"){
-      /* ידית אחת על זקף הדלת שליד הקבוע */
-      const PB=simPaneBounds(), xb=-iW/2+PB[1]*iW;
-      if(sim.fixSide==="left") mk(xb+ss*0.9, sashD/2, "right");
-      else mk(xb-ss*0.9, sashD/2, "left");
-    } else if(kind==="slide"){
-      mk(-iW/2+ss*0.5, off+sashD/2, "down");
-      mk(iW/2-ss*0.5, ((wings-1)%2===0?off:-off)+sashD/2, "down");
-    } else if(wings>=2){
-      mk(-ss*0.9, sashD/2, "left");
-      mk(ss*0.9, sashD/2, "right");
-    } else {
-      mk(iW/2-ss*0.9, sashD/2, "left");
-    }
-  }
-  if(simKind==="doorfix"){
-    // דלת + קבוע לצד — שני שדות ברוחבים שהוזנו, מפגש ביניהם
-    const PB=simPaneBounds();
-    const w1=PB[1]*iW, w2=iW-w1;
-    sashCell(-iW/2+w1/2, 0, w1+0.004, iH, 0, 0);
-    sashCell(iW/2-w2/2, 0, w2+0.004, iH, 0, 1);
-  } else if(wings===0){
-    // קבוע — זכוכית אחת, בלי קו מפגש
-    sashCell(0,0,iW,iH,0,0);
-  } else if(kind==="slide"){
-    // כנפיים חופפות בשני מפלסי עומק + פסי מסילה
-    [iH/2-ss*0.26,-iH/2+ss*0.26].forEach(yy=>box(iW,ss*0.4,0.028,0,yy,0,aluD));
-    const ov=ss*0.55, pw=iW/wings;
-    for(let c=0;c<wings;c++){
-      let a=-iW/2+c*pw, b=a+pw;
-      if(c>0) a-=ov; if(c<wings-1) b+=ov;
-      sashCell((a+b)/2,0,b-a,iH,(c%2===0?off:-off),c);
-    }
-  } else {
-    // ציר — כנפיים צמודות באותו מישור; זקפי המפגש יוצרים את הפרופיל האמצעי
-    const pw=iW/wings;
-    for(let c=0;c<wings;c++){
-      sashCell(-iW/2+c*pw+pw/2,0,pw+(c<wings-1?0.004:0),iH,0,c);
-    }
-  }
-  buildHandles3D();
-  sim3d.needs=true;
+  const hs=handleSetFor(sim.profile), hm=sim.handleModel||"";
+  let hcol="#c6c9cd";
+  if(/black/.test(hm)) hcol="#232426";
+  else if(/white/.test(hm)) hcol="#f1f1ee";
+  else if(/brass/.test(hm)) hcol="#a5824f";
+  else if(hs===HANDLE_SETS.belgian||hs===HANDLE_SETS.art) hcol="#8f7350";
+  else if(hs===HANDLE_SETS.bauhaus||hs===HANDLE_SETS.bold) hcol="#2a2b2e";
+  return Object.assign({},sim,{series:sim.profile,family:P.style||"standard",op:P.kind||"slide",tilt:true,handleOn:!!sim.handleOn&&!!sim.handleModel,handleHex:hcol});
+}
+function simIsSlide(){ const k=sim.kind||"window"; return k==="vitrina" || (k==="window" && ((PROF(sim.profile)||{}).kind||"slide")==="slide"); }
+function initSim3D(canvas){
+  if(simV && simVCanvas===canvas) return;
+  simDispose3D();
+  simV=AE3D.mount(canvas,{textures:{wall:"wall.jpg",floor:"floor.jpg",pavers:"pavers.jpg",stucco:"stucco.jpg"},onLost:sim3dGiveUp});
+  simVCanvas=canvas; simOpen=false; simNight=false; simOpenMode="turn"; simShut=false;
+}
+function buildSimWindow(){
+  if(!simV) return;
+  const I=simV.update(simSpec());
+  if(!I.movable) simOpen=false;
+  if(!I.shutter) simShut=false;
+  simV.setShutter(simShut?1:0);
+  renderSim3DBar();
+}
+function renderSim3DBar(){
+  const el=document.getElementById("sim3dbar"); if(!el||!simV) return;
+  const I=simV.info();
+  const b=(on,label,fn)=>'<button class="btn small'+(on?" primary":"")+'" onclick="'+fn+'">'+label+'</button>';
+  el.innerHTML=(I.movable?b(simOpen&&simOpenMode==="turn",(simOpen&&simOpenMode==="turn")?"סגירה":"פתיחה","App.simOpenT('turn')"):"")
+    +(I.canTilt?b(simOpen&&simOpenMode==="tilt","קיפ","App.simOpenT('tilt')"):"")
+    +(I.shutter?b(simShut,simShut?"הרמת התריס":"הורדת התריס","App.simShutT()"):"")
+    +b(simNight,simNight?"מצב יום":"מצב ערב","App.simNightT()")
+    +b(false,"מבט מבפנים","App.simCam('in')")+b(false,"מבט מבחוץ","App.simCam('out')")+b(false,"מבט מקרוב","App.simCam('near')");
 }
 
 /* ================= ACTIONS ================= */
@@ -2930,6 +2700,14 @@ const App = {
   search(v){ searchQ=v; renderList(); },
   /* הדמיה ללקוח */
   simView(v){ simViewMode=v; render(); },
+  simOpenT(mode){
+    if(!simV) return;
+    if(simOpen && simOpenMode===mode) simOpen=false; else { simOpen=true; simOpenMode=mode; }
+    simV.setOpen(simOpen?1:0, simOpenMode); renderSim3DBar();
+  },
+  simShutT(){ if(!simV) return; simShut=!simShut; simV.setShutter(simShut?1:0); renderSim3DBar(); },
+  simNightT(){ if(!simV) return; simNight=!simNight; simV.setTime(simNight?"evening":"day"); renderSim3DBar(); },
+  simCam(name){ if(simV) simV.view(name); },
   simKind(k){
     if((sim.kind||"window")===k) return;
     sim.kind=k;
@@ -3062,11 +2840,7 @@ const App = {
       else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="alum-hadmaya.png"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); }
     };
     const cv3=document.getElementById("sim3dcv");
-    if(cv3 && sim3d){
-      sim3d.renderer.render(sim3d.scene,sim3d.camera);
-      cv3.toBlob(sendBlob,"image/png");
-      return;
-    }
+    if(cv3 && simV){ simV.snapshot("image/png").then(sendBlob).catch(fail); return; }
     const svg=document.getElementById("sim2d"); if(!svg) return;
     const toData=url=>fetch(url).then(r=>r.blob()).then(b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);}));
     Promise.all([toData(VIEW_IMG)]).then(([viewD])=>{
