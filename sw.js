@@ -1,5 +1,5 @@
 /* Service Worker — עבודה אופליין מלאה. להעלאת גרסה חדשה: להעלות את VERSION. */
-const VERSION = "v97";
+const VERSION = "v98";
 const CACHE = "alum-measure-" + VERSION;
 const ASSETS = [
   "./",
@@ -9,7 +9,7 @@ const ASSETS = [
   "./icon-512.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
-  "./three.min.js",
+  "./ae3d.min.js",
   "./leaflet/leaflet.js",
   "./leaflet/leaflet.css",
   "./i18n.js",
