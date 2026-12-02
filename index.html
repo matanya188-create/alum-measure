@@ -575,7 +575,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 99; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 100; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1379,6 +1379,14 @@ function renderRoute(){
 function countKind(k){ return DB.projects.filter(p=>(p.kind||"production")===k).length; }
 
 const SITE_URL="https://alum-elbaz.co.il/", NL_="\n";
+function siteCard(){
+  return ''
+  +'<div class="card" id="sitecard"><label>האתר שלנו</label>'
+  +'<div class="rowline" style="margin-top:8px;flex-wrap:wrap">'
+  +'<button class="btn small" onclick="App.openSite()">🌐 כניסה לאתר</button>'
+  +'<button class="btn small" onclick="App.shareSite()">📤 שתף את האתר</button>'
+  +'</div><div class="muted num" style="margin-top:8px" dir="ltr">alum-elbaz.co.il</div></div>';
+}
 function viewHome(){
   if(isMaker()) return cloudMakerHome();
   const showInstall = !isStandalone() && (installEvt || location.hostname.indexOf("github.io") >= 0);
@@ -1406,11 +1414,7 @@ function viewHome(){
   +(Cloud.ready&&Cloud.role!=="maker"?menuItem("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity"):"")
   +(bizCan()?menuItem("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
   +(canBoss()?menuItem("📍","pc3","מפת הצוות","איפה העובדים והיצרן עכשיו","/map"):"")
-  +'<div class="card" id="sitecard"><label>האתר שלנו</label>'
-  +'<div class="rowline" style="margin-top:8px;flex-wrap:wrap">'
-  +'<button class="btn small" onclick="App.openSite()">🌐 כניסה לאתר</button>'
-  +'<button class="btn small" onclick="App.shareSite()">📤 שתף את האתר</button>'
-  +'</div><div class="muted num" style="margin-top:8px" dir="ltr">alum-elbaz.co.il</div></div>'
+  +siteCard()
   +'<button class="btn primary fab fab-left" onclick="nav(\'/settings\')">⚙️ הגדרות</button>';
 }
 
@@ -4089,6 +4093,7 @@ function cloudMakerHome(){
   }).join("") : '<div class="card muted">עוד לא נשלחו הזמנות ייצור. כשמנהל ישלח פרויקט, הוא יופיע כאן.</div>';
   return '<div class="topbar home-top"><div><h1>אלום אלבז</h1><div class="sub">הזמנות ייצור</div></div>'+cloudPillHTML()+trackBadgeHTML()+'</div>'
     +list
+    +siteCard()
     +'<button class="btn primary fab fab-left" onclick="nav(\'/settings\')">⚙️ הגדרות</button>';
 }
 function viewProdOrder(pid){
