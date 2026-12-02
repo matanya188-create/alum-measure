@@ -575,7 +575,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 98; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 99; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1378,6 +1378,7 @@ function renderRoute(){
 /* ================= VIEWS ================= */
 function countKind(k){ return DB.projects.filter(p=>(p.kind||"production")===k).length; }
 
+const SITE_URL="https://alum-elbaz.co.il/", NL_="\n";
 function viewHome(){
   if(isMaker()) return cloudMakerHome();
   const showInstall = !isStandalone() && (installEvt || location.hostname.indexOf("github.io") >= 0);
@@ -1405,6 +1406,11 @@ function viewHome(){
   +(Cloud.ready&&Cloud.role!=="maker"?menuItem("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity"):"")
   +(bizCan()?menuItem("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
   +(canBoss()?menuItem("📍","pc3","מפת הצוות","איפה העובדים והיצרן עכשיו","/map"):"")
+  +'<div class="card" id="sitecard"><label>האתר שלנו</label>'
+  +'<div class="rowline" style="margin-top:8px;flex-wrap:wrap">'
+  +'<button class="btn small" onclick="App.openSite()">🌐 כניסה לאתר</button>'
+  +'<button class="btn small" onclick="App.shareSite()">📤 שתף את האתר</button>'
+  +'</div><div class="muted num" style="margin-top:8px" dir="ltr">alum-elbaz.co.il</div></div>'
   +'<button class="btn primary fab fab-left" onclick="nav(\'/settings\')">⚙️ הגדרות</button>';
 }
 
@@ -3050,6 +3056,16 @@ const App = {
       navigator.share({title:"פנקס מדידות אלומיניום", text:text}).catch(()=>{});
     } else {
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    }
+  },
+  /* האתר השיווקי: פתיחה בדפדפן, ושיתוף דרך חלון השיתוף של המכשיר (בלי תמיכה - וואטסאפ) */
+  openSite(){ window.open(SITE_URL, "_blank", "noopener"); },
+  shareSite(){
+    const text = tr("אלום אלבז: חלונות, דלתות וויטרינות אלומיניום ברמת גימור של בית יוקרה");
+    if(navigator.share){
+      navigator.share({title:"אלום אלבז", text:text, url:SITE_URL}).catch(()=>{});
+    } else {
+      window.open("https://wa.me/?text=" + encodeURIComponent(text + NL_ + SITE_URL), "_blank", "noopener");
     }
   },
   /* update check */

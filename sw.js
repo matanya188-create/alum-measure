@@ -1,5 +1,5 @@
 /* Service Worker — עבודה אופליין מלאה. להעלאת גרסה חדשה: להעלות את VERSION. */
-const VERSION = "v98";
+const VERSION = "v99";
 const CACHE = "alum-measure-" + VERSION;
 const ASSETS = [
   "./",
