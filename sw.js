@@ -1,5 +1,5 @@
 /* Service Worker — עבודה אופליין מלאה. להעלאת גרסה חדשה: להעלות את VERSION. */
-const VERSION = "v101";
+const VERSION = "v102";
 const CACHE = "alum-measure-" + VERSION;
 const ASSETS = [
   "./",
@@ -21,6 +21,10 @@ const ASSETS = [
   "./floor.jpg",
   "./pavers.jpg",
   "./stucco.jpg",
+  "./garden_day.jpg",
+  "./garden_eve.jpg",
+  "./floor_oak.jpg",
+  "./room_wall.jpg",
   "./profiles-catalog.pdf",
   "./handles/alma.png","./handles/art_black.png","./handles/art_brass_antique.png","./handles/art_brass_mat.png",
   "./handles/art_silver.png","./handles/art_silver_antique.png","./handles/art_white.png","./handles/astra.png",

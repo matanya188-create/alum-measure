@@ -2687,6 +2687,17 @@ function ae3dLoad(){
 function simDispose3D(){ if(simV){ try{ simV.dispose(); }catch(e){} } simV=null; simVCanvas=null; }
 /* מכשיר שלא מצליח להציג תלת-ממד: עוברים לחזית במקום מסך שגיאה */
 function sim3dGiveUp(){ sim3dFail=true; simDispose3D(); render(); }
+/* צורת הידית במנוע לכל דגם בגלריה: במנוע תשע צורות שנבנו לפי שרטוטי קטלוג הידיות של קליל, וכל דגם מקבל את הקרובה אליו.
+   דגם שלא מתאים לסוג הפתיחה (למשל ידית הרם-הזז על חלון ציר) מוחלף במנוע בברירת המחדל של אותו מוצר. */
+const HANDLE_SHAPE=(function(){ const m={};
+  "nachliieli doxifet dror zamir chuchit snonit ofroni pshuosh tzufit chuchit4356 zamir4357 dror4358 buba4364 art_silver_antique art_brass_mat art_brass_antique art_silver art_white art_black".split(" ").forEach(k=>m[k]="dror");
+  "astra glory lapia tris sasha".split(" ").forEach(k=>m[k]="astra");
+  "bauhaus_h bau18 bau66".split(" ").forEach(k=>m[k]="bauhaus");
+  "q10 zed rombo miriam alma flow cosi claudia rostia k1 k2 bau10 bau33".split(" ").forEach(k=>m[k]="q10");
+  "bau77".split(" ").forEach(k=>m[k]="laser");
+  "bau5 bau99 bau76 bau56".split(" ").forEach(k=>m[k]="qmini");
+  m.bau3479="xl-bauhaus"; m.bau33xl="xl-laser"; m.laser3478="xl-laser"; m.bau05xl="xl-qmini"; m.bau56xl="xl-qmini"; m.gu="xl-qmini";
+  return m; })();
 /* ה-spec למנוע = מצב ההדמיה, בתוספת מה שנגזר מטבלאות האפליקציה (משפחת פרופיל, הזזה/ציר, גוון הידית) */
 function simSpec(){
   const P=PROF(sim.profile)||{};
@@ -2697,13 +2708,13 @@ function simSpec(){
   else if(/brass/.test(hm)) hcol="#a5824f";
   else if(hs===HANDLE_SETS.belgian||hs===HANDLE_SETS.art) hcol="#8f7350";
   else if(hs===HANDLE_SETS.bauhaus||hs===HANDLE_SETS.bold) hcol="#2a2b2e";
-  return Object.assign({},sim,{series:sim.profile,family:P.style||"standard",op:P.kind||"slide",tilt:true,handleOn:!!sim.handleOn&&!!sim.handleModel,handleHex:hcol});
+  return Object.assign({},sim,{series:sim.profile,family:P.style||"standard",op:P.kind||"slide",tilt:true,handle:HANDLE_SHAPE[hm]||"",handleOn:!!sim.handleOn&&!!sim.handleModel,handleHex:hcol});
 }
 function simIsSlide(){ const k=sim.kind||"window"; return k==="vitrina" || (k==="window" && ((PROF(sim.profile)||{}).kind||"slide")==="slide"); }
 function initSim3D(canvas){
   if(simV && simVCanvas===canvas) return;
   simDispose3D();
-  simV=AE3D.mount(canvas,{textures:{wall:"wall.jpg",floor:"floor.jpg",pavers:"pavers.jpg",stucco:"stucco.jpg"},onLost:sim3dGiveUp});
+  simV=AE3D.mount(canvas,{textures:{wall:"wall.jpg",floor:"floor_oak.jpg",floorRx:4.2,floorRy:3.5,pavers:"pavers.jpg",stucco:"stucco.jpg",backdrop:"garden_day.jpg",backdropEve:"garden_eve.jpg",backdropBase:0.425,roomWall:"room_wall.jpg",roomWallAspect:2.4},onLost:sim3dGiveUp});
   simVCanvas=canvas; simOpen=false; simNight=false; simOpenMode="turn"; simShut=false;
 }
 function buildSimWindow(){
