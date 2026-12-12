@@ -483,13 +483,22 @@ html[dir="ltr"] .backbtn, html[dir="ltr"] .mc-arrow, html[dir="ltr"] .chev, html
 .ord-step.cur{font-weight:700}
 .ord-step.cur .ord-n{background:#14b8a6;color:#fff}
 .ord-step.done .ord-n{background:#22c55e;color:#fff}
-.wr-box{border:1px solid var(--line,#e3e7ee);border-radius:12px;margin:18px 0;overflow:hidden}
+.sheet.wr{padding:0;overflow:hidden;border:1px solid #d8b983}
+.sheet.wr>*:not(.wr-head){margin-inline:18px}
+.wr-head{display:flex;align-items:center;gap:14px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,#0c1626 0%,#1b3157 70%,#27467a 100%);border-bottom:3px solid #d8b983;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wr-head img{flex:none;width:54px;height:54px;object-fit:contain;border-radius:8px}
+.wr-head h2{margin:0;font-size:1.35rem;color:#d8b983}
+.wr-head .bsd{align-self:flex-start;font-size:.75rem;color:#d5deeb}
+.wr-until{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-top:18px;padding:14px 16px;border-radius:14px;background:#e1f5e8;border:1px solid #bfe6cd;color:#14703a;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wr-until b{font-size:1.5rem}
+.wr-box{border:1px solid var(--line,#e3e7ee);border-radius:12px;margin-block:14px 18px;overflow:hidden}
 .wr-row{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-top:1px solid var(--line,#e3e7ee)}
+.wr-row:nth-child(odd){background:#f7f9fc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .wr-row:first-child{border-top:0}
 .wr-row span{color:var(--ink2)}
 .wr-row b{text-align:end;overflow-wrap:anywhere;min-width:0}
 .wr-txt{font-size:1rem;line-height:1.7;margin:0 0 36px}
-.wr-sign{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-weight:700}
+.wr-sign{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-weight:700;color:#1b3157;padding-bottom:20px}
 .ord-step{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0;border-top:1px solid var(--line,#e3e7ee);font-weight:400;cursor:pointer}
 .ord-step input{width:22px;height:22px;flex:none;margin:0}
 /* סביבת בדיקה */
@@ -594,7 +603,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 106; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 108; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -5532,7 +5541,7 @@ async function sbClean(){
   try{
     const pr=await M.getDocs(cloudCol("production"));
     for(const d of pr.docs){ const ph=await M.getDocs(M.collection(Cloud.db,"teams",TEAM_ID,"production",d.id,"photos")); for(const x of ph.docs) await M.deleteDoc(x.ref); }
-    for(const c of ["projects","items","prices","cal","production","activity","locs","trackpts","consents","orders","track"]){
+    for(const c of ["projects","items","prices","cal","production","activity","locs","trackpts","consents","orders","track","trackidx"]){
       const s=await M.getDocs(cloudCol(c));
       for(let i=0;i<s.docs.length;i+=400){ const b=M.writeBatch(Cloud.db); s.docs.slice(i,i+400).forEach(d=>b.delete(d.ref)); await b.commit(); }
     }
@@ -5862,11 +5871,11 @@ function ordWarrantyHTML(id){
     +'<div class="grow"><h1 style="font-size:1.1rem">תעודת אחריות</h1></div>'+(given?'<button class="btn primary" onclick="window.print()">🖨 הדפס / שמור PDF</button>':'')+'</div></div>';
   if(!given) return tools+'<div class="card muted">התעודה זמינה אחרי שמסמנים את שלב המסירה.</div>';
   const row=(k,v,cls)=>'<div class="wr-row"><span>'+k+'</span><b'+(cls?' class="'+cls+'" data-noi18n':' data-noi18n')+'>'+v+'</b></div>';
-  return tools+'<div class="sheet wr"><div class="sheet-top"><span class="bsd" data-noi18n>בס״ד</span><img class="sheet-logo" src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו"></div>'
-    +'<div class="sheet-head"><h2>תעודת אחריות</h2></div>'
+  return tools+'<div class="sheet wr"><div class="wr-head"><img src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו"><div class="grow"><h2>תעודת אחריות</h2><div data-noi18n>Alum Elbaz Ltd.</div></div><span class="bsd" data-noi18n>בס״ד</span></div>'
+    +'<div class="wr-until"><span>האחריות בתוקף עד</span><b class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</b></div>'
     +'<div class="wr-box">'+row("שם הלקוח",esc(o.name))+row("מספר הזמנה",'<bdi dir="ltr">'+esc(o.no)+'</bdi>',"num")
       +(o.addr?row("כתובת",esc(o.addr)):"")+(o.title?row("תיאור העבודה",esc(o.title)):"")
-      +row("תאריך המסירה",ordDay(given),"num")+row("האחריות בתוקף עד",ordDay(ordWarrantyEnd(given)),"num")+'</div>'
+      +row("תאריך המסירה",ordDay(given),"num")+'</div>'
     +'<p class="wr-txt">אלום אלבז מעניקה אחריות לשנה אחת מיום המסירה על העבודה שבוצעה בהזמנה זו.</p>'
     +'<div class="wr-sign"><span>אלום אלבז</span><span>חתימה: ____________</span></div></div>';
 }
@@ -5880,6 +5889,11 @@ async function ordWrite(id, patch, create){
   if(create) b.set(M.doc(ordCol(), id), doc); else b.update(M.doc(ordCol(), id), doc);
   if(now.phone && !now.del) b.set(tr, {phone:now.phone, no:now.no, name:now.name, addr:now.addr||"", title:now.title||"", cur:+now.cur||0, d:now.d||"{}", ua:ts});
   else b.delete(tr);
+  /* אינדקס "יש הזמנה על המספר": האתר בודק אותו לפני שליחת קוד SMS. מספר נשאר באינדקס כל עוד יש לו הזמנה פעילה כלשהי. */
+  const old=create?null:Ord.docs.get(id), idx=ph=>M.doc(cloudCol("trackidx"), ph.replace(/\D/g,""));
+  const others=ph=>{ let n=false; Ord.docs.forEach(x=>{ if(x.id!==id && !x.del && x.phone===ph) n=true; }); return n; };
+  if(now.phone && !now.del) b.set(idx(now.phone), {at:ts});
+  if(old && old.phone && (old.phone!==now.phone || now.del) && !others(old.phone)) b.delete(idx(old.phone));
   await cloudTimeout(b.commit(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
 }
 function ordPatchD(o, fn){ const d=ordData(o); fn(d); return {d:JSON.stringify(d), cur:ordCur(d)}; }
