@@ -477,14 +477,20 @@ html[dir="ltr"] .backbtn, html[dir="ltr"] .mc-arrow, html[dir="ltr"] .chev, html
 .ord-bar{height:6px;border-radius:99px;background:var(--line,#e3e7ee);overflow:hidden;margin-top:8px}
 .ord-bar.big{height:10px;margin:12px 0 8px}
 .ord-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14b8a6,#22c55e)}
-.ord-st{border:1px solid var(--line,#e3e7ee);border-radius:14px;margin-top:8px;overflow:hidden}
-.ord-st summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;font-weight:700;list-style:none}
-.ord-st summary::-webkit-details-marker{display:none}
-.ord-st summary .muted{font-weight:400;font-size:.8rem}
-.ord-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;background:var(--line,#e3e7ee)}
-.ord-st.cur .ord-n{background:#14b8a6;color:#fff}
-.ord-st.done .ord-n{background:#22c55e;color:#fff}
-.ord-step{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0;border-top:1px solid var(--line,#e3e7ee);font-weight:400;cursor:pointer}
+.ord-list{border:1px solid var(--line,#e3e7ee);border-radius:14px;margin-top:10px;overflow:hidden}
+.ord-list .ord-step:first-child{border-top:0}
+.ord-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;font-weight:700;background:var(--line,#e3e7ee)}
+.ord-step.cur{font-weight:700}
+.ord-step.cur .ord-n{background:#14b8a6;color:#fff}
+.ord-step.done .ord-n{background:#22c55e;color:#fff}
+.wr-box{border:1px solid var(--line,#e3e7ee);border-radius:12px;margin:18px 0;overflow:hidden}
+.wr-row{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-top:1px solid var(--line,#e3e7ee)}
+.wr-row:first-child{border-top:0}
+.wr-row span{color:var(--ink2)}
+.wr-row b{text-align:end;overflow-wrap:anywhere;min-width:0}
+.wr-txt{font-size:1rem;line-height:1.7;margin:0 0 36px}
+.wr-sign{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-weight:700}
+.ord-step{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:0;border-top:1px solid var(--line,#e3e7ee);font-weight:400;cursor:pointer}
 .ord-step input{width:22px;height:22px;flex:none;margin:0}
 /* סביבת בדיקה */
 #sbBar{position:fixed;top:0;left:0;right:0;z-index:90;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:#7c3aed;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -588,7 +594,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 104; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 105; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -5749,26 +5755,19 @@ function afterActivityRender(){ cloudActivityStart(); }
 
 /* ================= הזמנות לקוחות: מעקב שלבים מקליטת ההזמנה ועד המסירה =================
    teams/{TEAM}/orders/{id}  {no, name, phone, addr, title, cur, d, del, cb, ca, ub, ua}
-   d = JSON: {done:{"שלב.צעד": מתי}, upd, updAt, eta, next}. רק מנהל ומפתח רואים ומעדכנים (גם בכללי השרת). מחיקה רכה בלבד (del). */
-const ORD_STAGES=[
-  ["קליטת הזמנה",["ההזמנה התקבלה","ההזמנה אושרה ונקלטה במערכת","נפתח תיק פרויקט","המפרט הטכני והגוון תועדו"]],
-  ["הכנת חומר וצביעה",["החומר הוזמן","החומר נשלח לצביעה","הצביעה הסתיימה","החומר הגיע למפעל"]],
-  ["מדידות סופיות",["נקבע מועד למדידה","בוצעו מדידות סופיות","המידות אושרו והפרויקט מוכן לייצור"]],
-  ["ייצור במפעל",["ההזמנה הועברה לייצור","החל תהליך הייצור","הייצור הסתיים","בקרת איכות"]],
-  ["מוכן להתקנה",["מוצרי האלומיניום מוכנים","בקרת האיכות הסתיימה","ממתין לתיאום התקנה","נקבע מועד התקנה","החומר מוכן להובלה לשטח"]],
-  ["התקנה בשטח",["צוות ההתקנה צפוי להגיע","ההתקנה החלה","ההתקנה העיקרית הסתיימה"]],
-  ["השלמות ופינישים",["נדרשות השלמות קטנות","בוצעו כיוונים, איטומים ופינישים","כל ההשלמות הסתיימו"]],
-  ["מסירה ואחריות",["בוצעה בדיקה סופית","הפרויקט נמסר ללקוח","תעודת האחריות זמינה"]]
-];
-const ORD_STEPS=ORD_STAGES.reduce((n,s)=>n+s[1].length,0);
+   d = JSON: {done:{"מספר שלב": מתי}, upd, updAt, eta, next}. רק מנהל ומפתח רואים ומעדכנים (גם בכללי השרת). מחיקה רכה בלבד (del). */
+const ORD_STAGES=["קליטת הזמנה","הכנת חומר וצביעה","מדידות סופיות","ייצור במפעל","מוכן להתקנה","התקנה בשטח","מסירה ואחריות"];
+const ORD_LAST=ORD_STAGES.length-1;   /* השלב האחרון = המסירה; ממנו נספרת שנת האחריות */
 const Ord={docs:new Map(), unsub:null, ready:false, err:""};
 const ordCol = () => cloudCol("orders");
 const ordCan = () => canBoss();
-function ordData(o){ const d=cloudObj(o&&o.d)||{}; if(!d.done || typeof d.done!=="object" || Array.isArray(d.done)) d.done={}; return d; }
-function ordStageDone(d,si){ return ORD_STAGES[si][1].every((_,i)=>!!d.done[si+"."+i]); }
-/* השלב הנוכחי = הראשון שלא הושלם כולו (8 = הכול הושלם) */
+function ordData(o){ const d=cloudObj(o&&o.d)||{}, done={}; if(d.done && typeof d.done==="object" && !Array.isArray(d.done)) ORD_STAGES.forEach((_,i)=>{ const v=+d.done[i]; if(v>0) done[i]=v; }); d.done=done; return d; }
+function ordStageDone(d,si){ return !!d.done[si]; }
+/* השלב הנוכחי = הראשון שלא סומן (7 = הכול הושלם, ההזמנה נמסרה) */
 function ordCur(d){ for(let i=0;i<ORD_STAGES.length;i++) if(!ordStageDone(d,i)) return i; return ORD_STAGES.length; }
-function ordPct(d){ let n=0; ORD_STAGES.forEach((s,si)=>s[1].forEach((_,i)=>{ if(d.done[si+"."+i]) n++; })); return Math.round(n/ORD_STEPS*100); }
+function ordPct(d){ return Math.round(Object.keys(d.done).length/ORD_STAGES.length*100); }
+function ordStageLine(c){ return c>=ORD_STAGES.length ? "הפרויקט נמסר" : "שלב "+(c+1)+" מתוך "+ORD_STAGES.length+": "+ORD_STAGES[c]; }
+function ordWarrantyEnd(ms){ const t=new Date(ms); t.setFullYear(t.getFullYear()+1); return t.getTime(); }
 function ordList(){ return Array.from(Ord.docs.values()).filter(o=>!o.del).sort((a,b)=>cloudMs(b.ca)-cloudMs(a.ca)); }
 function ordNextNo(){ let m=1000; Ord.docs.forEach(o=>{ const n=parseInt(o.no,10); if(n>m && n<1e7) m=n; }); return String(m+1); }
 function ordDay(ms){ const t=new Date(ms); return ("0"+t.getDate()).slice(-2)+"."+("0"+(t.getMonth()+1)).slice(-2)+"."+t.getFullYear(); }
@@ -5797,14 +5796,14 @@ function ordViews(){
   const a=document.activeElement;
   if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=="checkbox" && !document.querySelector(".modal-overlay")) return;
   const box=document.getElementById("ordbox"); if(!box) return;
-  const had=!!box.querySelector("details[data-si]"), open=[]; box.querySelectorAll("details[open][data-si]").forEach(e=>open.push(e.getAttribute("data-si")));
   const y=window.scrollY;
-  box.innerHTML = p[1] ? ordDetailHTML(p[1], had ? open : null) : ordListHTML();   /* בכניסה הראשונה נפתח השלב הנוכחי; אחר כך נשמר מה שהמשתמש פתח */
+  box.innerHTML = !p[1] ? ordListHTML() : p[2]==="warranty" ? ordWarrantyHTML(p[1]) : ordDetailHTML(p[1]);
   window.scrollTo(0,y);
 }
 function ordHomeSub(){ if(!Ord.ready) return "מעקב שלבים לכל הזמנה, מקליטה ועד מסירה"; const n=ordList().length; return n ? n+" הזמנות פעילות" : "אין עדיין הזמנות"; }
 function viewOrders(parts){
   if(!ordCan()) return cloudTopbar("הזמנות לקוחות","/")+'<div class="card muted">ההזמנות זמינות למנהלים, כשמחוברים לצוות.</div>';
+  if(parts[2]==="warranty") return '<div id="ordbox"><div class="card muted">טוען…</div></div>';
   return cloudTopbar("הזמנות לקוחות", parts[1] ? "/orders" : "/")
     +'<div id="ordbox"><div class="card muted">טוען…</div></div>'
     +(parts[1] ? "" : '<button class="btn primary fab" onclick="ordForm(\'\')">＋ הזמנה חדשה</button>');
@@ -5819,33 +5818,30 @@ function ordListHTML(){
     return '<div class="card tap" onclick="nav(\'/orders/'+o.id+'\')"><div class="rowline">'
       +'<div class="pchip pc'+(c%5)+'">'+(c>=ORD_STAGES.length?"✓":(c+1))+'</div>'
       +'<div class="grow"><div class="title-md"><span data-noi18n>'+esc(o.name)+'</span> · <bdi dir="ltr" data-noi18n>#'+esc(o.no)+'</bdi></div>'
-      +'<div class="muted">'+(c>=ORD_STAGES.length?"הפרויקט נמסר":"שלב "+(c+1)+" מתוך 8: "+ORD_STAGES[c][0])+'</div>'
+      +'<div class="muted">'+ordStageLine(c)+'</div>'
       +'<div class="ord-bar"><i style="width:'+pct+'%"></i></div></div>'
       +'<div class="chev">‹</div></div></div>'; }).join("");
 }
-function ordDetailHTML(id, open){
+function ordDetailHTML(id){
   if(Ord.err) return '<div class="card muted">'+esc(Ord.err)+'</div>';
   if(!Ord.ready) return '<div class="card muted">טוען…</div>';
   const o=Ord.docs.get(id);
   if(!o || o.del) return '<div class="card muted">ההזמנה לא נמצאה.</div>';
-  const d=ordData(o), c=ordCur(d), pct=ordPct(d);
-  const stages=ORD_STAGES.map((s,si)=>{
-    const done=ordStageDone(d,si), cls=done?"done":si===c?"cur":"";
-    const isOpen = open ? open.indexOf(String(si))>=0 : si===c;
-    return '<details class="ord-st '+cls+'" data-si="'+si+'"'+(isOpen?" open":"")+'><summary><span class="ord-n">'+(done?"✓":(si+1))+'</span><span class="grow">'+s[0]+'</span>'
-      +'<span class="muted">'+(done?"הושלם":si===c?"בתהליך":"ממתין")+'</span></summary>'
-      +s[1].map((t,i)=>{ const at=d.done[si+"."+i];
-        return '<label class="ord-step"><input type="checkbox"'+(at?" checked":"")+' onchange="ordToggle(\''+o.id+'\','+si+','+i+',this.checked)"><span class="grow">'+t+'</span>'
-          +(at?'<span class="muted num" data-noi18n>'+ordDay(at)+'</span>':'')+'</label>'; }).join("")
-      +'</details>'; }).join("");
+  const d=ordData(o), c=ordCur(d), pct=ordPct(d), given=d.done[ORD_LAST];
+  const stages=ORD_STAGES.map((s,si)=>{ const at=d.done[si], cls=at?"done":si===c?"cur":"";
+    return '<label class="ord-step '+cls+'"><input type="checkbox"'+(at?" checked":"")+' onchange="ordToggle(\''+o.id+'\','+si+',this.checked)">'
+      +'<span class="ord-n">'+(at?"✓":(si+1))+'</span><span class="grow">'+s+'</span>'
+      +(at?'<span class="muted num" data-noi18n>'+ordDay(at)+'</span>':si===c?'<span class="muted">בתהליך</span>':'')+'</label>'; }).join("");
   return '<div class="card"><div class="rowline"><div class="grow"><div class="title-md"><span data-noi18n>'+esc(o.name)+'</span></div>'
       +'<div class="muted">הזמנה <bdi dir="ltr" data-noi18n>#'+esc(o.no)+'</bdi>'+(o.title?' · <span data-tr>'+esc(o.title)+'</span>':'')+'</div>'
       +(o.addr?'<div class="muted" data-tr>'+esc(o.addr)+'</div>':'')
       +(o.phone?'<div class="muted"><a href="tel:'+esc(o.phone)+'" data-noi18n><bdi dir="ltr">'+esc(cloudPhoneShow(o.phone))+'</bdi></a></div>':'')
       +'</div><button class="btn small" onclick="ordForm(\''+o.id+'\')">עריכה</button></div>'
       +'<div class="ord-bar big"><i style="width:'+pct+'%"></i></div>'
-      +'<div class="muted">'+(c>=ORD_STAGES.length?"כל השלבים הושלמו":"שלב "+(c+1)+" מתוך 8: "+ORD_STAGES[c][0])+' · <span class="num" data-noi18n>'+pct+'%</span></div></div>'
-    +'<div class="card"><label>שלבי ההזמנה</label><div class="muted" style="margin-bottom:8px">מסמנים צעד שבוצע, והתאריך נשמר לבד.</div>'+stages+'</div>'
+      +'<div class="muted">'+ordStageLine(c)+'</div></div>'
+    +'<div class="card"><label>שלבי ההזמנה</label><div class="muted">מסמנים שלב שהסתיים, והתאריך נשמר לבד.</div><div class="ord-list">'+stages+'</div></div>'
+    +(given?'<div class="card"><label>תעודת אחריות</label><div class="muted" style="margin-bottom:10px">האחריות בתוקף עד <span class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</span>, שנה מיום המסירה.</div>'
+      +'<div class="rowline wrap"><button class="btn primary" onclick="nav(\'/orders/'+o.id+'/warranty\')">📄 הצגת התעודה</button></div></div>':'')
     +'<div class="card"><label>מה הלקוח יראה</label>'
       +'<div class="field"><label>עדכון מהחברה</label><textarea id="ordUpd" rows="3" maxlength="600" data-tr>'+esc(d.upd||"")+'</textarea></div>'
       +'<div class="field"><label>צפי להתקנה (משוער)</label><input id="ordEta" maxlength="120" value="'+esc(d.eta||"")+'" data-tr></div>'
@@ -5853,6 +5849,23 @@ function ordDetailHTML(id, open){
       +'<div class="rowline wrap"><button class="btn primary" onclick="ordSaveNotes(\''+o.id+'\')">שמירה</button></div>'
       +(o.ub?'<div class="byline">✎ '+esc(o.un||cloudWho(o.ub))+' · '+cloudRel(cloudMs(o.ua))+'</div>':'')+'</div>'
     +'<div class="card"><div class="rowline wrap"><button class="btn danger small" onclick="ordDelete(\''+o.id+'\')">מחיקת ההזמנה</button></div></div>';
+}
+/* תעודת אחריות: נפתחת רק אחרי שסומנה המסירה. שנה מהתאריך שבו סומנה. */
+function ordWarrantyHTML(id){
+  if(Ord.err) return '<div class="card muted">'+esc(Ord.err)+'</div>';
+  if(!Ord.ready) return '<div class="card muted">טוען…</div>';
+  const o=Ord.docs.get(id), d=o&&!o.del?ordData(o):null, given=d&&d.done[ORD_LAST];
+  const tools='<div class="exp-tools no-print"><div class="rowline"><button class="backbtn" onclick="nav(\'/orders/'+esc(id)+'\')">→</button>'
+    +'<div class="grow"><h1 style="font-size:1.1rem">תעודת אחריות</h1></div>'+(given?'<button class="btn primary" onclick="window.print()">🖨 הדפס / שמור PDF</button>':'')+'</div></div>';
+  if(!given) return tools+'<div class="card muted">התעודה זמינה אחרי שמסמנים את שלב המסירה.</div>';
+  const row=(k,v,cls)=>'<div class="wr-row"><span>'+k+'</span><b'+(cls?' class="'+cls+'" data-noi18n':' data-noi18n')+'>'+v+'</b></div>';
+  return tools+'<div class="sheet wr"><div class="sheet-top"><span class="bsd" data-noi18n>בס״ד</span><img class="sheet-logo" src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו"></div>'
+    +'<div class="sheet-head"><h2>תעודת אחריות</h2></div>'
+    +'<div class="wr-box">'+row("שם הלקוח",esc(o.name))+row("מספר הזמנה",'<bdi dir="ltr">'+esc(o.no)+'</bdi>',"num")
+      +(o.addr?row("כתובת",esc(o.addr)):"")+(o.title?row("תיאור העבודה",esc(o.title)):"")
+      +row("תאריך המסירה",ordDay(given),"num")+row("האחריות בתוקף עד",ordDay(ordWarrantyEnd(given)),"num")+'</div>'
+    +'<p class="wr-txt">אלום אלבז מעניקה אחריות לשנה אחת מיום המסירה על העבודה שבוצעה בהזמנה זו.</p>'
+    +'<div class="wr-sign"><span>אלום אלבז</span><span>חתימה: ____________</span></div></div>';
 }
 function ordErr(e){ uiAlert(cloudErrText(e),"הזמנות לקוחות"); }
 async function ordWrite(id, patch, create){
@@ -5863,9 +5876,13 @@ async function ordWrite(id, patch, create){
   await cloudTimeout(p, 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
 }
 function ordPatchD(o, fn){ const d=ordData(o); fn(d); return {d:JSON.stringify(d), cur:ordCur(d)}; }
-async function ordToggle(id, si, i, on){
-  const o=Ord.docs.get(id); if(!o || !ordCan()) return;
-  const patch=ordPatchD(o, d=>{ if(on) d.done[si+"."+i]=Date.now(); else delete d.done[si+"."+i]; });
+/* סימון שלב מסמן גם את הקודמים לו שלא סומנו; ביטול שלב מבטל גם את הבאים אחריו (עם אישור). */
+async function ordToggle(id, si, on){
+  const o=Ord.docs.get(id); if(!o || !ordCan() || !(si>=0 && si<ORD_STAGES.length)) return;
+  if(!on){ const ok=await uiConfirm("לבטל את הסימון של השלב ״"+ORD_STAGES[si]+"״"+(si<ORD_LAST?" ושל השלבים שאחריו":"")+"? התאריכים שנשמרו יימחקו.",{title:"ביטול שלב",ok:"ביטול הסימון",danger:true});
+    if(!ok){ ordViews(); return; } }
+  const now=Date.now();
+  const patch=ordPatchD(o, d=>{ if(on){ for(let i=0;i<=si;i++) if(!d.done[i]) d.done[i]=now; } else { for(let i=si;i<ORD_STAGES.length;i++) delete d.done[i]; } });
   Object.assign(o, patch);   /* עדכון מיידי במסך; השרת יאשר */
   ordViews();
   try{ await ordWrite(id, patch, false); }catch(e){ ordErr(e); }
