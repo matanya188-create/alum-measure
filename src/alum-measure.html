@@ -5517,7 +5517,7 @@ async function sbClean(){
   try{
     const pr=await M.getDocs(cloudCol("production"));
     for(const d of pr.docs){ const ph=await M.getDocs(M.collection(Cloud.db,"teams",TEAM_ID,"production",d.id,"photos")); for(const x of ph.docs) await M.deleteDoc(x.ref); }
-    for(const c of ["projects","items","prices","cal","production","activity","locs","trackpts","consents","orders"]){
+    for(const c of ["projects","items","prices","cal","production","activity","locs","trackpts","consents","orders","track"]){
       const s=await M.getDocs(cloudCol(c));
       for(let i=0;i<s.docs.length;i+=400){ const b=M.writeBatch(Cloud.db); s.docs.slice(i,i+400).forEach(d=>b.delete(d.ref)); await b.commit(); }
     }
@@ -5825,6 +5825,9 @@ function ordDetailHTML(id){
       +'<div class="ord-bar big"><i style="width:'+pct+'%"></i></div>'
       +'<div class="muted">'+ordStageLine(c)+'</div></div>'
     +'<div class="card"><label>שלבי ההזמנה</label><div class="muted">מסמנים שלב שהסתיים, והתאריך נשמר לבד.</div><div class="ord-list">'+stages+'</div></div>'
+    +(o.phone?'<div class="card"><label>עמוד המעקב של הלקוח</label><div class="muted" style="margin-bottom:10px">הלקוח נכנס עם מספר הטלפון שלו וקוד שמגיע ב-SMS, ורואה את השלבים ואת מה שכתוב למטה.</div>'
+      +'<div class="rowline wrap"><a class="btn small" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(o.phone.replace(/^\+/,""))+'?text='+encodeURIComponent("שלום "+o.name+", אפשר לעקוב אחרי ההזמנה שלך באלום אלבז כאן: "+SITE_URL+"track.html")+'">שליחת הקישור ללקוח ב-WhatsApp</a></div></div>'
+      :'<div class="card muted">כדי שהלקוח יוכל לעקוב אחרי ההזמנה באתר, מוסיפים לה מספר טלפון.</div>')
     +(given?'<div class="card"><label>תעודת אחריות</label><div class="muted" style="margin-bottom:10px">האחריות בתוקף עד <span class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</span>, שנה מיום המסירה.</div>'
       +'<div class="rowline wrap"><button class="btn primary" onclick="nav(\'/orders/'+o.id+'/warranty\')">📄 הצגת התעודה</button></div></div>':'')
     +'<div class="card"><label>מה הלקוח יראה</label>'
@@ -5853,12 +5856,16 @@ function ordWarrantyHTML(id){
     +'<div class="wr-sign"><span>אלום אלבז</span><span>חתימה: ____________</span></div></div>';
 }
 function ordErr(e){ uiAlert(cloudErrText(e),"הזמנות לקוחות"); }
+/* כל שמירה כותבת באותה פעולה גם את העותק שהלקוח רואה באתר (track): בלי פרטי הצוות. בלי טלפון או אחרי מחיקה אין עותק. */
 async function ordWrite(id, patch, create){
   const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp();
   const doc=Object.assign({}, patch, {ub:u.email, un:u.name, ua:ts});
   if(create) Object.assign(doc, {del:false, cb:u.email, ca:ts});
-  const p = create ? M.setDoc(M.doc(ordCol(), id), doc) : M.updateDoc(M.doc(ordCol(), id), doc);
-  await cloudTimeout(p, 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
+  const now=Object.assign({}, create?{}:Ord.docs.get(id), doc), b=M.writeBatch(Cloud.db), tr=M.doc(cloudCol("track"), id);
+  if(create) b.set(M.doc(ordCol(), id), doc); else b.update(M.doc(ordCol(), id), doc);
+  if(now.phone && !now.del) b.set(tr, {phone:now.phone, no:now.no, name:now.name, addr:now.addr||"", title:now.title||"", cur:+now.cur||0, d:now.d||"{}", ua:ts});
+  else b.delete(tr);
+  await cloudTimeout(b.commit(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
 }
 function ordPatchD(o, fn){ const d=ordData(o); fn(d); return {d:JSON.stringify(d), cur:ordCur(d)}; }
 /* סימון שלב מסמן גם את הקודמים לו שלא סומנו; ביטול שלב מבטל גם את הבאים אחריו (עם אישור). */
@@ -5897,7 +5904,7 @@ function ordForm(id){
     +'<div><label>מספר הזמנה</label><input id="ofNo" dir="ltr" inputmode="numeric" maxlength="12" value="'+esc(o?o.no:ordNextNo())+'"></div></div>'
     +'<label>כתובת</label><input id="ofAddr" maxlength="200" value="'+esc(o?o.addr:"")+'">'
     +'<label>תיאור הפרויקט</label><input id="ofTitle" maxlength="200" placeholder="למשל: חלונות וויטרינה לסלון" value="'+esc(o?o.title:"")+'">'
-    +'<div class="hint">הלקוח יאתר את ההזמנה לפי מספר ההזמנה ומספר הטלפון.</div>'
+    +'<div class="hint">הלקוח נכנס לעמוד המעקב באתר עם מספר הטלפון הזה, ומקבל קוד ב-SMS.</div>'
     +'<div class="btns"><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">'+(o?"שמירה":"פתיחת ההזמנה")+'</button></div></div>';
   document.body.appendChild(ov);
   const $=s=>ov.querySelector(s), close=()=>ov.remove();
