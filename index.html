@@ -603,7 +603,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 108; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 109; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -5913,7 +5913,7 @@ async function ordSaveNotes(id){
   const v=k=>{ const el=document.getElementById(k); return el ? String(el.value||"").trim() : ""; };
   const upd=v("ordUpd"), eta=v("ordEta"), next=v("ordNext");
   const patch=ordPatchD(o, d=>{ if(upd!==(d.upd||"")){ d.upd=upd; d.updAt=upd?Date.now():0; } d.eta=eta; d.next=next; });
-  try{ await ordWrite(id, patch, false); Object.assign(o, patch); cloudToast("נשמר ✓"); }catch(e){ ordErr(e); }
+  try{ await ordWrite(id, patch, false); Object.assign(o, patch); cloudToast("נשמר ✓"); nav("/orders"); }catch(e){ ordErr(e); }   /* אחרי שמירה חוזרים לרשימת ההזמנות */
 }
 function ordDelete(id){
   const o=Ord.docs.get(id); if(!o || !ordCan()) return;
