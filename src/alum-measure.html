@@ -468,6 +468,12 @@ html[dir="ltr"] .backbtn, html[dir="ltr"] .mc-arrow, html[dir="ltr"] .chev, html
 .ord-step.cur{font-weight:700}
 .ord-step.cur .ord-n{background:#14b8a6;color:#fff}
 .ord-step.done .ord-n{background:#22c55e;color:#fff}
+.ord-new{flex:none;font-size:.78rem;font-weight:700;color:#8a4b00;background:#ffedd1;border-radius:99px;padding:3px 10px}
+.ord-dirty{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:#fff4de;border:1px solid #f0c987;color:#6b3a00;font-weight:700;box-shadow:0 10px 28px rgba(12,22,38,.2)}
+.ord-dirty[hidden]{display:none}
+#ordLeave .btns{flex-direction:column;align-items:stretch;gap:10px}
+#ordLeave .btns .btn{width:100%;flex:none;min-height:48px}
+.ord-dirty .btn{flex:none;min-height:44px}
 .sheet.wr{padding:0;overflow:hidden;border:1px solid #d8b983}
 .sheet.wr>*:not(.wr-head){margin-inline:18px}
 .wr-head{display:flex;align-items:center;gap:14px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,#0c1626 0%,#1b3157 70%,#27467a 100%);border-bottom:3px solid #d8b983;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1350,6 +1356,7 @@ function render(){
 function renderRoute(){
   const parts = location.hash.replace(/^#\/?/,"").split("/").filter(Boolean);
   const app = document.getElementById("app");
+  if(ordLeaveGuard(parts)) return;   /* הזמנה עם שינויים שלא נשמרו */
   if(parts[0]!=="activity") cloudActivityStop();
   if(parts[0]!=="orders") ordStop();
   if(parts[0]!=="team") cloudTeamStop();
@@ -5752,10 +5759,45 @@ function afterActivityRender(){ cloudActivityStart(); }
    d = JSON: {done:{"מספר שלב": מתי}, upd, updAt, eta, next}. רק מנהל ומפתח רואים ומעדכנים (גם בכללי השרת). מחיקה רכה בלבד (del). */
 const ORD_STAGES=["קליטת הזמנה","הכנת חומר וצביעה","מדידות סופיות","ייצור במפעל","מוכן להתקנה","התקנה בשטח","מסירה ואחריות"];
 const ORD_LAST=ORD_STAGES.length-1;   /* השלב האחרון = המסירה; ממנו נספרת שנת האחריות */
-const Ord={docs:new Map(), unsub:null, ready:false, err:""};
+const Ord={docs:new Map(), unsub:null, ready:false, err:"", draft:null, saving:false};
 const ordCol = () => cloudCol("orders");
 const ordCan = () => canBoss();
 function ordData(o){ const d=cloudObj(o&&o.d)||{}, done={}; if(d.done && typeof d.done==="object" && !Array.isArray(d.done)) ORD_STAGES.forEach((_,i)=>{ const v=+d.done[i]; if(v>0) done[i]=v; }); d.done=done; return d; }
+/* טיוטה: סימון שלבים והטקסטים ללקוח נשארים במסך הזה בלבד עד ״שמירה״. רק אז הם נשלחים (פעם אחת, יחד), והלקוח רואה אותם ומקבל הודעה באתר.
+   Ord.draft = {id, done?, upd?, eta?, next?} - רק מה ששונה ממה ששמור. */
+const ORD_TXT={upd:"ordUpd", eta:"ordEta", next:"ordNext"};
+function ordDraftSet(o, k, v){
+  const sv=ordData(o), w=Ord.draft && Ord.draft.id===o.id ? Ord.draft : {id:o.id};
+  const same = k==="done" ? ORD_STAGES.every((_,i)=>(sv.done[i]||0)===(v[i]||0)) : v===String(sv[k]||"");
+  if(same) delete w[k]; else w[k]=v;
+  Ord.draft = Object.keys(w).length>1 ? w : null;
+}
+function ordView(o){ const d=ordData(o), w=Ord.draft; if(w && w.id===o.id) ["done","upd","eta","next"].forEach(k=>{ if(w[k]!==undefined) d[k]=k==="done"?Object.assign({},w.done):w[k]; }); return d; }
+function ordDirty(){ const w=Ord.draft, o=w&&Ord.docs.get(w.id); return !!(o && !o.del); }
+function ordTyped(id){ const o=Ord.docs.get(id); if(!o) return; Object.keys(ORD_TXT).forEach(k=>{ const el=document.getElementById(ORD_TXT[k]); if(el) ordDraftSet(o, k, String(el.value||"").trim()); }); ordDirtyBar(); }
+function ordDirtyBar(){ const b=document.getElementById("ordDirty"); if(b) b.hidden=!ordDirty(); }
+/* יציאה ממסך ההזמנה (גם בכפתור ״חזור״ של הטלפון) כשיש שינויים שלא נשמרו: נשארים במסך ושואלים */
+function ordLeaveGuard(parts){
+  if(!Ord.draft) return false;
+  if(!gateOpen() || !ordCan() || !ordDirty()){ Ord.draft=null; return false; }
+  if(parts[0]==="orders" && parts[1]===Ord.draft.id) return false;
+  const id=Ord.draft.id, to=location.hash.replace(/^#/,"")||"/";
+  try{ history.pushState(null,"",location.pathname+location.search+"#/orders/"+id); }catch(e){ return false; }
+  if(document.getElementById("ordLeave")) return true;
+  const ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="ordLeave";
+  ov.innerHTML='<div class="modal" role="dialog" aria-modal="true"><h3>יש שינויים שלא נשמרו</h3><div class="msg">הלקוח יראה אותם רק אחרי שמירה.</div>'
+    +'<div class="btns"><button class="btn primary" data-m="save">שמירה</button><button class="btn danger" data-m="drop">יציאה בלי לשמור</button><button class="btn" data-m="stay">להישאר כאן</button></div></div>';
+  document.body.appendChild(ov);
+  const key=e=>{ if(e.key==="Escape") close(); }, close=()=>{ document.removeEventListener("keydown",key); ov.remove(); };
+  document.addEventListener("keydown",key);
+  ov.addEventListener("click",e=>{ if(e.target===ov) close(); });
+  ov.querySelector('[data-m="stay"]').onclick=close;
+  ov.querySelector('[data-m="drop"]').onclick=()=>{ close(); Ord.draft=null; nav(to); };
+  ov.querySelector('[data-m="save"]').onclick=()=>{ close(); ordSave(id, to); };
+  ov.querySelector('[data-m="save"]').focus();
+  return true;
+}
+window.addEventListener("beforeunload", e=>{ if(ordDirty()){ e.preventDefault(); e.returnValue=""; } });
 function ordStageDone(d,si){ return !!d.done[si]; }
 /* השלב הנוכחי = הראשון שלא סומן (7 = הכול הושלם, ההזמנה נמסרה) */
 function ordCur(d){ for(let i=0;i<ORD_STAGES.length;i++) if(!ordStageDone(d,i)) return i; return ORD_STAGES.length; }
@@ -5821,11 +5863,11 @@ function ordDetailHTML(id){
   if(!Ord.ready) return '<div class="card muted">טוען…</div>';
   const o=Ord.docs.get(id);
   if(!o || o.del) return '<div class="card muted">ההזמנה לא נמצאה.</div>';
-  const d=ordData(o), c=ordCur(d), pct=ordPct(d), given=d.done[ORD_LAST];
+  const sv=ordData(o), d=ordView(o), c=ordCur(d), pct=ordPct(d), given=d.done[ORD_LAST];
   const stages=ORD_STAGES.map((s,si)=>{ const at=d.done[si], cls=at?"done":si===c?"cur":"";
     return '<label class="ord-step '+cls+'"><input type="checkbox"'+(at?" checked":"")+' onchange="ordToggle(\''+o.id+'\','+si+',this.checked)">'
       +'<span class="ord-n">'+(at?"✓":(si+1))+'</span><span class="grow">'+s+'</span>'
-      +(at?'<span class="muted num" data-noi18n>'+ordDay(at)+'</span>':si===c?'<span class="muted">בתהליך</span>':'')+'</label>'; }).join("");
+      +(at&&sv.done[si]!==at?'<span class="ord-new">טרם נשמר</span>':at?'<span class="muted num" data-noi18n>'+ordDay(at)+'</span>':si===c?'<span class="muted">בתהליך</span>':'')+'</label>'; }).join("");
   return '<div class="card"><div class="rowline"><div class="grow"><div class="title-md"><span data-noi18n>'+esc(o.name)+'</span></div>'
       +'<div class="muted">הזמנה <bdi dir="ltr" data-noi18n>#'+esc(o.no)+'</bdi>'+(o.title?' · <span data-tr>'+esc(o.title)+'</span>':'')+'</div>'
       +(o.addr?'<div class="muted" data-tr>'+esc(o.addr)+'</div>':'')
@@ -5833,19 +5875,21 @@ function ordDetailHTML(id){
       +'</div><button class="btn small" onclick="ordForm(\''+o.id+'\')">עריכה</button></div>'
       +'<div class="ord-bar big"><i style="width:'+pct+'%"></i></div>'
       +'<div class="muted">'+ordStageLine(c)+'</div></div>'
-    +'<div class="card"><label>שלבי ההזמנה</label><div class="muted">מסמנים שלב שהסתיים, והתאריך נשמר לבד.</div><div class="ord-list">'+stages+'</div></div>'
+    +'<div class="card"><label>שלבי ההזמנה</label><div class="muted">מסמנים שלב שהסתיים ולוחצים על ״שמירה״. עד השמירה הלקוח לא רואה שום שינוי.</div><div class="ord-list">'+stages+'</div></div>'
     +(o.phone?'<div class="card"><label>עמוד המעקב של הלקוח</label><div class="muted" style="margin-bottom:10px">הלקוח נכנס עם מספר הטלפון שלו וקוד שמגיע ב-SMS, ורואה את השלבים ואת מה שכתוב למטה.</div>'
       +'<div class="rowline wrap"><a class="btn small" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(o.phone.replace(/^\+/,""))+'?text='+encodeURIComponent("שלום "+o.name+", אפשר לעקוב אחרי ההזמנה שלך באלום אלבז כאן: "+SITE_URL+"track.html")+'">שליחת הקישור ללקוח ב-WhatsApp</a></div></div>'
       :'<div class="card muted">כדי שהלקוח יוכל לעקוב אחרי ההזמנה באתר, מוסיפים לה מספר טלפון.</div>')
-    +(given?'<div class="card"><label>תעודת אחריות</label><div class="muted" style="margin-bottom:10px">האחריות בתוקף עד <span class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</span>, שנה מיום המסירה.</div>'
+    +(given && sv.done[ORD_LAST]!==given ? '<div class="card"><label>תעודת אחריות</label><div class="muted">התעודה תיווצר אחרי השמירה.</div></div>' :
+      given?'<div class="card"><label>תעודת אחריות</label><div class="muted" style="margin-bottom:10px">האחריות בתוקף עד <span class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</span>, שנה מיום המסירה.</div>'
       +'<div class="rowline wrap"><button class="btn primary" onclick="nav(\'/orders/'+o.id+'/warranty\')">📄 הצגת התעודה</button></div></div>':'')
     +'<div class="card"><label>מה הלקוח יראה</label>'
-      +'<div class="field"><label>עדכון מהחברה</label><textarea id="ordUpd" rows="3" maxlength="600" data-tr>'+esc(d.upd||"")+'</textarea></div>'
-      +'<div class="field"><label>צפי להתקנה (משוער)</label><input id="ordEta" maxlength="120" value="'+esc(d.eta||"")+'" data-tr></div>'
-      +'<div class="field"><label>הפעולה הבאה</label><input id="ordNext" maxlength="200" value="'+esc(d.next||"")+'" data-tr></div>'
-      +'<div class="rowline wrap"><button class="btn primary" onclick="ordSaveNotes(\''+o.id+'\')">שמירה</button></div>'
+      +'<div class="field"><label>עדכון מהחברה</label><textarea id="ordUpd" oninput="ordTyped(\''+o.id+'\')" rows="3" maxlength="600" data-tr>'+esc(d.upd||"")+'</textarea></div>'
+      +'<div class="field"><label>צפי להתקנה (משוער)</label><input id="ordEta" oninput="ordTyped(\''+o.id+'\')" maxlength="120" value="'+esc(d.eta||"")+'" data-tr></div>'
+      +'<div class="field"><label>הפעולה הבאה</label><input id="ordNext" oninput="ordTyped(\''+o.id+'\')" maxlength="200" value="'+esc(d.next||"")+'" data-tr></div>'
+      +'<div class="rowline wrap"><button class="btn primary" onclick="ordSave(\''+o.id+'\')">שמירה</button></div>'
       +(o.ub?'<div class="byline">✎ '+esc(o.un||cloudWho(o.ub))+' · '+cloudRel(cloudMs(o.ua))+'</div>':'')+'</div>'
-    +'<div class="card"><div class="rowline wrap"><button class="btn danger small" onclick="ordDelete(\''+o.id+'\')">מחיקת ההזמנה</button></div></div>';
+    +'<div class="card"><div class="rowline wrap"><button class="btn danger small" onclick="ordDelete(\''+o.id+'\')">מחיקת ההזמנה</button></div></div>'
+    +'<div class="ord-dirty no-print" id="ordDirty" role="status"'+(ordDirty()?'':' hidden')+'><span>יש שינויים שלא נשמרו</span><button class="btn primary" onclick="ordSave(\''+o.id+'\')">שמירה</button></div>';
 }
 /* תעודת אחריות: נפתחת רק אחרי שסומנה המסירה. שנה מהתאריך שבו סומנה. */
 function ordWarrantyHTML(id){
@@ -5881,30 +5925,36 @@ async function ordWrite(id, patch, create){
   if(old && old.phone && (old.phone!==now.phone || now.del) && !others(old.phone)) b.delete(idx(old.phone));
   await cloudTimeout(b.commit(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
 }
-function ordPatchD(o, fn){ const d=ordData(o); fn(d); return {d:JSON.stringify(d), cur:ordCur(d)}; }
-/* סימון שלב מסמן גם את הקודמים לו שלא סומנו; ביטול שלב מבטל גם את הבאים אחריו (עם אישור). */
+/* סימון שלב מסמן גם את הקודמים לו שלא סומנו; ביטול שלב מבטל גם את הבאים אחריו. הכול בטיוטה בלבד, עד ״שמירה״. */
 async function ordToggle(id, si, on){
   const o=Ord.docs.get(id); if(!o || !ordCan() || !(si>=0 && si<ORD_STAGES.length)) return;
-  if(!on){ const ok=await uiConfirm("לבטל את הסימון של השלב ״"+ORD_STAGES[si]+"״"+(si<ORD_LAST?" ושל השלבים שאחריו":"")+"? התאריכים שנשמרו יימחקו.",{title:"ביטול שלב",ok:"ביטול הסימון",danger:true});
+  ordTyped(id); const ae=document.activeElement; if(ae && ae.closest && ae.closest("#ordbox") && ae.type!=="checkbox") ae.blur();   /* הטקסט כבר בטיוטה; בלי זה המסך לא מצויר מחדש (באייפון סימון לא מוציא מתיבת הטקסט) */
+  const sv=ordData(o).done;
+  if(!on && ORD_STAGES.some((_,i)=>i>=si && sv[i])){   /* אישור רק כשמבטלים שלב שכבר נשמר */
+    const ok=await uiConfirm("לבטל את הסימון של השלב ״"+ORD_STAGES[si]+"״"+(si<ORD_LAST?" ושל השלבים שאחריו":"")+"? אחרי השמירה התאריכים שלהם יימחקו.",{title:"ביטול שלב",ok:"ביטול הסימון",danger:true});
     if(!ok){ ordViews(); return; } }
-  const now=Date.now();
-  const patch=ordPatchD(o, d=>{ if(on){ for(let i=0;i<=si;i++) if(!d.done[i]) d.done[i]=now; } else { for(let i=si;i<ORD_STAGES.length;i++) delete d.done[i]; } });
-  Object.assign(o, patch);   /* עדכון מיידי במסך; השרת יאשר */
+  const now=Date.now(), done=Object.assign({}, ordView(o).done);
+  if(on){ for(let i=0;i<=si;i++) if(!done[i]) done[i]=sv[i]||now; } else { for(let i=si;i<ORD_STAGES.length;i++) delete done[i]; }
+  ordDraftSet(o, "done", done);
   ordViews();
-  try{ await ordWrite(id, patch, false); }catch(e){ ordErr(e); }
 }
-async function ordSaveNotes(id){
-  const o=Ord.docs.get(id); if(!o || !ordCan()) return;
-  const v=k=>{ const el=document.getElementById(k); return el ? String(el.value||"").trim() : ""; };
-  const upd=v("ordUpd"), eta=v("ordEta"), next=v("ordNext");
-  const patch=ordPatchD(o, d=>{ if(upd!==(d.upd||"")){ d.upd=upd; d.updAt=upd?Date.now():0; } d.eta=eta; d.next=next; });
-  try{ await ordWrite(id, patch, false); Object.assign(o, patch); cloudToast("נשמר ✓"); nav("/orders"); }catch(e){ ordErr(e); }   /* אחרי שמירה חוזרים לרשימת ההזמנות */
+/* שמירה: השלבים והטקסטים נשלחים יחד בכתיבה אחת, וחוזרים לרשימת ההזמנות (או למסך שאליו רצו לצאת) */
+async function ordSave(id, to){
+  const o=Ord.docs.get(id); if(!o || !ordCan() || Ord.saving) return;
+  ordTyped(id);
+  if(!ordDirty()){ cloudToast("נשמר ✓"); nav(to||"/orders"); return; }
+  const w=Ord.draft, d=ordView(o); if(w.upd!==undefined) d.updAt=d.upd?Date.now():0;
+  const patch={d:JSON.stringify(d), cur:ordCur(d)};
+  Ord.saving=true; Ord.draft=null; ordDirtyBar();
+  try{ await ordWrite(id, patch, false); Object.assign(Ord.docs.get(id)||o, patch); cloudToast("נשמר ✓"); if(location.hash.indexOf("#/orders/"+id)===0) nav(to||"/orders"); }
+  catch(e){ if(!Ord.draft) Ord.draft=w; ordViews(); ordErr(e); }   /* לא נשמר: הטיוטה חוזרת למסך */
+  finally{ Ord.saving=false; }
 }
 function ordDelete(id){
   const o=Ord.docs.get(id); if(!o || !ordCan()) return;
   uiConfirm("למחוק את ההזמנה של "+o.name+"? הלקוח לא יוכל עוד לעקוב אחריה.",{title:"מחיקת הזמנה",ok:"מחיקה",danger:true}).then(async ok=>{
     if(!ok) return;
-    try{ await ordWrite(id, {del:true}, false); cloudToast("ההזמנה נמחקה"); nav("/orders"); }catch(e){ ordErr(e); }
+    try{ await ordWrite(id, {del:true}, false); Ord.draft=null; cloudToast("ההזמנה נמחקה"); nav("/orders"); }catch(e){ ordErr(e); }
   });
 }
 /* טופס פתיחה ועריכה של פרטי ההזמנה */
