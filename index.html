@@ -459,6 +459,9 @@ html[dir="ltr"] .backbtn, html[dir="ltr"] .mc-arrow, html[dir="ltr"] .chev, html
 .cal-form .cal-chk input{width:auto}
 .cal-form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cal-form .btns{margin-top:18px}
+.ct-btn{width:100%;justify-content:center;min-height:44px;margin:4px 0 12px}
+.ct-nums{flex-direction:column;align-items:stretch;gap:10px}
+.ct-nums .btn{width:100%;flex:none;min-height:48px}
 .cal-chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
 .cal-chip{font:inherit;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;background:var(--surface);box-shadow:var(--shadow);font-weight:700;font-size:.82rem;color:var(--ink)}
 .cal-chip.on{background:var(--grad);color:#fff}
@@ -609,7 +612,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 110; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 111; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1199,6 +1202,61 @@ function uiDialog(opts){
 const uiAlert=(msg,title)=>uiDialog({msg:msg,title:title,ok:"הבנתי"});
 const uiConfirm=(msg,o)=>uiDialog(Object.assign({msg:msg,cancel:"ביטול"},o||{}));
 
+/* ================= בחירת לקוח מאנשי הקשר של הטלפון =================
+   הטלפון עצמו מציג את הרשימה (navigator.contacts) ומעביר רק את האדם שנבחר; לאפליקציה אין גישה לשאר, והבחירה נשאלת מחדש בכל פעם.
+   קיים בכרום באנדרואיד. במכשיר שלא תומך הכפתור לא מוצג בכלל. */
+const CT={props:["name","tel"]};
+const ctOk = () => !!(navigator.contacts && typeof navigator.contacts.select==="function");
+if(ctOk() && navigator.contacts.getProperties) navigator.contacts.getProperties().then(a=>{ if(Array.isArray(a) && a.includes("address")) CT.props=["name","tel","address"]; }).catch(()=>{});
+/* ids = מזהי השדות: שם, טלפון, כתובת (אפשר ריק) */
+const ctBtn = (n,t,a) => ctOk() ? '<button type="button" class="btn small ct-btn" onclick="ctPick(\''+n+'\',\''+t+'\',\''+(a||'')+'\')">👤 <span>בחירה מאנשי הקשר</span></button>' : '';
+const ctTxt = (v,max) => String(v==null?"":v).replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+function ctAddr(list){
+  for(const a of (Array.isArray(list)?list:[])){ if(!a) continue;
+    const line=ctTxt((Array.isArray(a.addressLine)?a.addressLine:[]).join(" "),120), city=ctTxt(a.city,60);
+    const out=line && city && !line.includes(city) ? line+", "+city : line||city; if(out) return out.slice(0,120); }
+  return "";
+}
+/* המספרים של איש הקשר: בלי כפילויות, ניידים קודם (רק אליהם מגיע SMS) */
+function ctPhones(list){
+  const out=[]; (Array.isArray(list)?list:[]).forEach(t=>{ const raw=ctTxt(t,20), n=cloudPhoneNorm(raw), v=n?cloudPhoneShow(n):raw.replace(/[^\d+*#-]/g,""); if(v && /\d/.test(v) && !out.some(x=>x.v===v)) out.push({v:v, mob:/^\+9725\d{8}$/.test(n)}); });
+  return out.sort((a,b)=>b.mob-a.mob).map(x=>x.v).slice(0,8);
+}
+function ctChoose(nums, name){   /* כמה מספרים לאותו אדם */
+  return new Promise(res=>{
+    const ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="ctNums";
+    ov.innerHTML='<div class="modal" role="dialog" aria-modal="true"><h3>באיזה מספר להשתמש?</h3>'+(name?'<div class="msg" data-noi18n>'+esc(name)+'</div>':'')
+      +'<div class="btns ct-nums">'+nums.map((n,i)=>'<button class="btn'+(i?'':' primary')+'" data-i="'+i+'"><bdi dir="ltr" data-noi18n>'+esc(n)+'</bdi></button>').join("")+'<button class="btn" data-i="-1">בלי טלפון</button></div></div>';
+    document.body.appendChild(ov);
+    const done=v=>{ document.removeEventListener("keydown",key); ov.remove(); res(v); }, key=e=>{ if(e.key==="Escape") done(""); };
+    document.addEventListener("keydown",key);
+    ov.querySelectorAll("button").forEach(b=>{ b.onclick=()=>done(nums[+b.dataset.i]||""); });
+    ov.querySelector("button").focus();
+  });
+}
+async function ctPick(nId, tId, aId){
+  if(!ctOk() || CT.busy) return;
+  let got; CT.busy=true;
+  try{ got=await navigator.contacts.select(aId?CT.props:["name","tel"], {multiple:false}); }
+  catch(e){ if(!e || e.name!=="AbortError") uiAlert("לא הצלחנו לפתוח את אנשי הקשר. אפשר להקליד את הפרטים ביד.","אנשי קשר"); return; }
+  finally{ CT.busy=false; }
+  const c=Array.isArray(got) && got[0]; if(!c) return;   /* ביטול */
+  const name=ctTxt((Array.isArray(c.name)?c.name:[]).find(x=>ctTxt(x,100)),100), nums=ctPhones(c.tel), addr=aId?ctAddr(c.address):"";
+  const tel=nums.length>1 ? await ctChoose(nums, name) : nums[0]||"";
+  const el=id=>id?document.getElementById(id):null, cur=id=>{ const e=el(id); return e?e.value.trim():""; };
+  const same=(id,v)=>id===tId ? (cloudPhoneNorm(cur(id))||cur(id))===(cloudPhoneNorm(v)||v) : cur(id)===v;
+  const put=(id,v)=>{ const e=el(id); if(!e) return; e.value=e.maxLength>0?v.slice(0,e.maxLength):v; e.dispatchEvent(new Event("input",{bubbles:true})); };
+  /* שדה ריק מתמלא; שדה שכבר כתוב בו משהו אחר לא נדרס בלי לשאול. הכתובת נשאלת לבד: בפרויקט היא של האתר ולא תמיד של הלקוח */
+  const groups=[[[nId,name,"שם"],[tId,tel,"טלפון"]],[[aId,addr,"כתובת"]]]; let n=0;
+  for(const g of groups){
+    const w=g.filter(x=>x[1] && el(x[0]) && !same(x[0],x[1])), full=w.filter(x=>cur(x[0]));
+    w.filter(x=>!cur(x[0])).forEach(x=>{ put(x[0],x[1]); n++; });
+    if(full.length && await uiConfirm(full.map(x=>tr(x[2])+": "+cur(x[0])+"\n"+tr("מאנשי הקשר")+": "+x[1]).join("\n\n"),{title:"להחליף את מה שכבר כתוב?",ok:"להחליף",cancel:"להשאיר מה שכתוב"})) full.forEach(x=>{ put(x[0],x[1]); n++; });
+  }
+  if(!nums.length) cloudToast("לאיש הקשר הזה אין מספר טלפון");
+  else if(n) cloudToast("הפרטים נוספו ✓");
+}
+
 /* ================= INSTALL PROMPT (PWA) ================= */
 let installEvt = null;
 const isStandalone = () =>
@@ -1597,10 +1655,11 @@ function viewProject(p){
 
   +'<div class="card"><details'+(p.items.length?'':' open')+'><summary style="font-weight:700;cursor:pointer">פרטי הפרויקט (לשימוש פנימי)</summary>'
   +'<div style="margin-top:12px">'
-  +'<div class="field"><label>כתובת — זהו גם שם הפרויקט, וזה מה שהיצרן יראה בכותרת</label><input value="'+esc(p.address)+'" oninput="App.pf(\''+p.id+'\',\'address\',this.value)" placeholder="למשל: הרצל 12, אשדוד"></div>'
+  +ctBtn("pfClient","pfPhone","pfAddr")
+  +'<div class="field"><label>כתובת — זהו גם שם הפרויקט, וזה מה שהיצרן יראה בכותרת</label><input id="pfAddr" value="'+esc(p.address)+'" oninput="App.pf(\''+p.id+'\',\'address\',this.value)" placeholder="למשל: הרצל 12, אשדוד"></div>'
   +'<div class="two">'
-  +'<div class="field"><label>שם הלקוח</label><input value="'+esc(p.client)+'" oninput="App.pf(\''+p.id+'\',\'client\',this.value)"></div>'
-  +'<div class="field"><label>טלפון</label><input inputmode="tel" value="'+esc(p.phone)+'" oninput="App.pf(\''+p.id+'\',\'phone\',this.value)"></div>'
+  +'<div class="field"><label>שם הלקוח</label><input id="pfClient" value="'+esc(p.client)+'" oninput="App.pf(\''+p.id+'\',\'client\',this.value)"></div>'
+  +'<div class="field"><label>טלפון</label><input id="pfPhone" inputmode="tel" value="'+esc(p.phone)+'" oninput="App.pf(\''+p.id+'\',\'phone\',this.value)"></div>'
   +'</div>'
   +'<div class="two">'
   +'<div class="field"><label>תאריך מדידה</label><input type="date" value="'+esc(toInputDate(p.date))+'" oninput="App.pf(\''+p.id+'\',\'date\',this.value)"></div>'
@@ -5228,7 +5287,7 @@ function calAdd(){
   const ov=document.createElement("div"); ov.className="modal-overlay";
   ov.innerHTML='<div class="modal cal-form" role="dialog" aria-modal="true"><h3>משימה חדשה</h3>'
     +'<label class="cal-chk ms-tog"><input id="cfM" type="checkbox"> <span>📐 משימת מדידה — פותחת פרויקט</span></label>'
-    +'<div id="cfMb" hidden><label>כתובת</label><input id="cfMa" maxlength="120" autocomplete="off" placeholder="למשל: הרצל 12, רחובות">'
+    +'<div id="cfMb" hidden>'+ctBtn("cfMc","cfMp","cfMa")+'<label>כתובת</label><input id="cfMa" maxlength="120" autocomplete="off" placeholder="למשל: הרצל 12, רחובות">'
     +'<div class="two"><div><label>שם הלקוח</label><input id="cfMc" maxlength="60" autocomplete="off"></div>'
     +'<div><label>טלפון</label><input id="cfMp" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="off"></div></div>'
     +'<label>כמה פתחים בערך (לא חובה)</label><input id="cfMx" class="num" inputmode="numeric" maxlength="3" autocomplete="off"></div>'
@@ -5432,6 +5491,7 @@ async function msFinish(){
 function msNew(){
   const ov=document.createElement("div"); ov.className="modal-overlay";
   ov.innerHTML='<div class="modal cal-form" role="dialog" aria-modal="true"><h3>מדידה חדשה</h3>'
+    +ctBtn("mnC","mnP","mnA")
     +'<label>כתובת</label><input id="mnA" maxlength="120" autocomplete="off" placeholder="למשל: הרצל 12, רחובות">'
     +'<div class="two"><div><label>שם הלקוח</label><input id="mnC" maxlength="60" autocomplete="off"></div>'
     +'<div><label>טלפון</label><input id="mnP" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="off"></div></div>'
@@ -5978,6 +6038,7 @@ function ordForm(id){
   const o = id ? Ord.docs.get(id) : null; if(id && !o) return;
   const ov=document.createElement("div"); ov.className="modal-overlay";
   ov.innerHTML='<div class="modal cal-form" role="dialog" aria-modal="true"><h3>'+(o?"פרטי ההזמנה":"הזמנה חדשה")+'</h3>'
+    +ctBtn("ofName","ofPhone","ofAddr")
     +'<label>שם הלקוח</label><input id="ofName" maxlength="100" value="'+esc(o?o.name:"")+'" data-noi18n>'
     +'<div class="two"><div><label>טלפון</label><input id="ofPhone" type="tel" inputmode="tel" dir="ltr" maxlength="20" value="'+esc(o&&o.phone?cloudPhoneShow(o.phone):"")+'"></div>'
     +'<div><label>מספר הזמנה</label><input id="ofNo" dir="ltr" inputmode="numeric" maxlength="12" value="'+esc(o?o.no:ordNextNo())+'"></div></div>'
