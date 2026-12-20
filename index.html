@@ -612,7 +612,7 @@ const SB = (()=>{ try{ const o=JSON.parse(localStorage.getItem(SB_KEY)); return 
 const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
-const APP_VERSION = 111; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 112; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1585,15 +1585,6 @@ function viewSettings(){
   +trackSettingsCard()
   +langCard()
   +(canPrice()?(''
-  +'<div class="card"><label>לוגו החברה — מופיע בכל קובץ מיוצא (לצד בס״ד)</label>'
-  +'<div class="rowline" style="margin-top:8px">'
-  +'<img src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו" style="max-height:60px;max-width:150px;object-fit:contain;border-radius:8px">'
-  +'<div class="grow muted">'+(DB.settings.logo?'לוגו מותאם אישית (הוחלף)':'הלוגו של אלום אלבז מובנה באפליקציה — אין צורך להעלות כלום')+'</div>'
-  +'</div>'
-  +'<div class="rowline" style="margin-top:10px">'
-  +'<label class="btn small" style="margin:0"><input type="file" accept="image/*" style="display:none" onchange="App.logoUpload(this)">החלף לוגו</label>'
-  +(DB.settings.logo?'<button class="btn small" onclick="App.logoRemove()">חזרה ללוגו המובנה</button>':'')
-  +'</div></div>'
   +'<div class="card"><label>הצעות מחיר</label>'
   +'<div class="two" style="margin-top:8px">'
   +'<div class="field" style="margin:0"><label>מחיר ברירת מחדל למ״ר (₪)</label><input class="num" inputmode="decimal" value="'+esc(DB.settings.pricePerM2||"")+'" oninput="App.sf(\'pricePerM2\',this.value)" placeholder="למשל 1200"></div>'
@@ -2028,7 +2019,7 @@ function viewExport(p){
     }).join("");
     const strip = '<div class="sheet-top">'
       +'<span class="bsd" data-noi18n>בס״ד</span>'
-      +'<img class="sheet-logo" src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו">'
+      +'<img class="sheet-logo" src="'+DEFAULT_LOGO+'" alt="לוגו">'
       +'</div>';
     return '<div class="sheet">'+strip+head
       +'<div class="sheet-grid" style="grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+cells+'</div>'
@@ -2144,7 +2135,7 @@ function viewQuoteExport(p){
       +'<td class="num">'+money(unit*qty)+'</td>'
       +'</tr>';
   }).join("");
-  const strip='<div class="sheet-top"><span class="bsd" data-noi18n>בס״ד</span><img class="sheet-logo" src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו"></div>';
+  const strip='<div class="sheet-top"><span class="bsd" data-noi18n>בס״ד</span><img class="sheet-logo" src="'+DEFAULT_LOGO+'" alt="לוגו"></div>';
   const head='<div class="sheet-head"><h2>הצעת מחיר</h2><div class="meta">'
     +(p.client?'<span>לקוח: <b>'+esc(p.client)+'</b></span>':'')
     +(p.phone?'<span>טל׳: <b class="num">'+esc(p.phone)+'</b></span>':'')
@@ -3214,31 +3205,7 @@ const App = {
       uiAlert("אם לא קפצה חלונית התקנה, יש שתי אפשרויות:\n\n1) האפליקציה כבר מותקנת — חפש את הלוגו של אלום אלבז במגירת האפליקציות של הטלפון.\n\n2) התקנה ידנית בכרום: תפריט ⋮ למעלה ← \"הוספה למסך הבית\" ← \"התקנה\".","התקנת האפליקציה");
     }
   },
-  /* company logo */
-  logoUpload(input){
-    const file=input.files && input.files[0];
-    if(!file) return;
-    const img=new Image();
-    const rd=new FileReader();
-    rd.onload=e=>{
-      img.onload=()=>{
-        const max=460;
-        const sc=Math.min(1, max/Math.max(img.width,img.height));
-        const cv=document.createElement("canvas");
-        cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
-        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-        DB.settings.logo=cv.toDataURL("image/jpeg",0.85);
-        save(); render();
-      };
-      img.src=e.target.result;
-    };
-    rd.readAsDataURL(file);
-  },
-  logoRemove(){
-    uiConfirm("לחזור ללוגו המובנה של אלום אלבז?",{title:"לוגו",ok:"כן, חזור למובנה"}).then(ok=>{
-      if(ok){ DB.settings.logo=null; save(); render(); }
-    });
-  },
+  /* הלוגו של אלום אלבז מובנה באפליקציה ואי אפשר להחליף אותו (מתניה, 20/12/2026). לוגו מותאם שנשמר בעבר בהגדרות לא מוצג. */
   /* export */
   eo(k,v){ expOpts[k]=v; render(); },
   /* backup */
@@ -5975,7 +5942,7 @@ function ordWarrantyHTML(id){
     +'<div class="grow"><h1 style="font-size:1.1rem">תעודת אחריות</h1></div>'+(given?'<button class="btn primary" onclick="window.print()">🖨 הדפס / שמור PDF</button>':'')+'</div></div>';
   if(!given) return tools+'<div class="card muted">התעודה זמינה אחרי שמסמנים את שלב המסירה.</div>';
   const row=(k,v,cls)=>'<div class="wr-row"><span>'+k+'</span><b'+(cls?' class="'+cls+'" data-noi18n':' data-noi18n')+'>'+v+'</b></div>';
-  return tools+'<div class="sheet wr"><div class="wr-head"><img src="'+esc(DB.settings.logo||DEFAULT_LOGO)+'" alt="לוגו"><div class="grow"><h2>תעודת אחריות</h2><div data-noi18n>Alum Elbaz Ltd.</div></div><span class="bsd" data-noi18n>בס״ד</span></div>'
+  return tools+'<div class="sheet wr"><div class="wr-head"><img src="'+DEFAULT_LOGO+'" alt="לוגו"><div class="grow"><h2>תעודת אחריות</h2><div data-noi18n>Alum Elbaz Ltd.</div></div><span class="bsd" data-noi18n>בס״ד</span></div>'
     +'<div class="wr-until"><span>האחריות בתוקף עד</span><b class="num" data-noi18n>'+ordDay(ordWarrantyEnd(given))+'</b></div>'
     +'<div class="wr-box">'+row("שם הלקוח",esc(o.name))+row("מספר הזמנה",'<bdi dir="ltr">'+esc(o.no)+'</bdi>',"num")
       +(o.addr?row("כתובת",esc(o.addr)):"")+(o.title?row("תיאור העבודה",esc(o.title)):"")
