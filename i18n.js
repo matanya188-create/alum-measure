@@ -23,8 +23,6 @@ const T = [
 ["מדידות ייצור לשליחה ליצרן · {n} פרויקטים","Mesures de fabrication pour le fabricant · {n} projets","قياسات تصنيع للمصنّع · {n} مشاريع"],
 ["הצעת מחיר ללקוח","Devis client","عرض سعر للزبون"],
 ["תמחור והפקת הצעה ללקוח","Chiffrage et devis client","تسعير وإصدار عرض للزبون"],
-["הדמיה ללקוח","Simulation client","محاكاة للزبون"],
-["בונים חלון ורואים אותו בתלת־ממד","Composez une fenêtre et voyez-la en 3D","صمّم شبّاكًا وشاهده بالأبعاد الثلاثة"],
 ["פעילות הצוות","Activité de l'équipe","نشاط الفريق"],
 ["מי עשה מה ומתי — כל השינויים של הצוות","Qui a fait quoi et quand — toutes les modifications de l'équipe","مَن فعل ماذا ومتى — كل تغييرات الفريق"],
 ["הגדרות","Paramètres","الإعدادات"],
@@ -309,24 +307,17 @@ const T = [
 ["גרייג'","Greige","رمادي بيجي"],["חום בזלת","Brun basalte","بني بازلتي"],["אפור נחצב","Gris taillé","رمادي محفور"],["לוסטר מוקה","Lustre moka","لمعة موكا"],
 ["פלדה חלודה","Acier rouillé","فولاذ صدئ"],["חום אגוז","Brun noyer","بني جوزي"],["סוכר קינמון","Sucre cannelle","سكر بالقرفة"],["דיונת מדבר","Dune du désert","كثيب صحراوي"],
 ["דמדומי סתיו","Crépuscule d'automne","غسق الخريف"],
-["שחור אוניקס","Noir onyx","أسود أونيكس"],["לבן קליל","Blanc Klil","أبيض كليل"],["אפור פחם","Gris anthracite","رمادي فحمي"],["אפור בהיר","Gris clair","رمادي فاتح"],
-["חום","Marron","بني"],["שמנת","Crème","كريمي"],["אלומיניום (ברירת מחדל)","Aluminium (par défaut)","ألمنيوم (افتراضي)"],
+["חום","Marron","بني"],
 
 /* ---------- ידיות (שמות דגמים — באותיות השפה, לא מתורגמים) ---------- */
-["ידיות מומלצות לסגנון הבלגי","Poignées recommandées pour le style belge","مقابض مقترحة للنمط البلجيكي"],
-["ידיות בלגי ארט (בלגי פלוס)","Poignées Belgi Art (Belgi Plus)","مقابض بلجيكي آرت (بلجيكي بلس)"],
-["ידיות בסגנון בייסיק","Poignées style Basic","مقابض بنمط بيسك"],["ידיות בסגנון באוהאוס","Poignées style Bauhaus","مقابض بنمط باوهاوس"],
-["ידיות בסגנון BOLD","Poignées style BOLD","مقابض بنمط BOLD"],["ידיות FINE למערכות מינימל","Poignées FINE pour systèmes minimalistes","مقابض FINE للأنظمة البسيطة"],
-["קולקציית הידיות של קליל","Collection de poignées Klil","مجموعة مقابض كليل"],
-["אסטרא","Astra","أسترا"],["באוהאוס","Bauhaus","باوهاوس"],["גלורי","Glory","غلوري"],["זד","Zed","زد"],["לפייה","Lapia","لابيا"],["מרים","Miriam","مريم"],
-["סאשה","Sasha","ساشا"],["עלמה","Alma","ألما"],["פלאו","Flow","فلو"],["קוסי","Cosi","كوزي"],["קלאודיה","Claudia","كلاوديا"],["רומבו","Rombo","رومبو"],
-["רוסיטא","Rostia","روستيا"],["תריס","Tris","تريس"],["קיו {n}","Q{n}","كيو {n}"],["קיי {n}","K{n}","كي {n}"],
-["דוכיפת","Dukhifat","دوخيفات"],["דרור","Dror","درور"],["דרור {n}","Dror {n}","درور {n}"],["זמיר","Zamir","زمير"],["זמיר {n}","Zamir {n}","زمير {n}"],
-["חוחית","Hohit","حوحيت"],["חוחית {n}","Hohit {n}","حوحيت {n}"],["נחליאלי","Nachlieli","نحليئيلي"],["סנונית","Snunit","سنونيت"],["עפרוני","Efroni","عفروني"],
-["פשוש","Pashosh","بشوش"],["צופית","Tsufit","تسوفيت"],["בובה {n}","Buba {n}","بوبا {n}"],["{n} להזזה","{n} coulissant","{n} للجرّار"],
-["כסוף מוברש","Argent brossé","فضي مصقول"],["כסוף עתיק","Argent vieilli","فضي عتيق"],["לבן","Blanc","أبيض"],["שחור","Noir","أسود"],
-["פליז מט","Laiton mat","نحاس مطفي"],["פליז עתיק","Laiton vieilli","نحاس عتيق"],
-["בחר","Choisir","اختر"],["בהדמיה — הסר","Dans la simulation — retirer","في المحاكاة — إزالة"],
+
+["באוהאוס","Bauhaus","باوهاوس"],["מרים","Miriam","مريم"],
+["תריס","Tris","تريس"],["קיו {n}","Q{n}","كيو {n}"],["קיי {n}","K{n}","كي {n}"],
+["דרור {n}","Dror {n}","درور {n}"],["זמיר {n}","Zamir {n}","زمير {n}"],
+["חוחית {n}","Hohit {n}","حوحيت {n}"],
+["בובה {n}","Buba {n}","بوبا {n}"],["{n} להזזה","{n} coulissant","{n} للجرّار"],
+["לבן","Blanc","أبيض"],["שחור","Noir","أسود"],
+["בחר","Choisir","اختر"],
 
 /* ---------- סדרות פרופיל ---------- */
 ["{n} — בייסיק","{n} — Basic","{n} — بيسك"],["{n} — באוהאוס","{n} — Bauhaus","{n} — باوهاوس"],["{n} — בלגי","{n} — Belge","{n} — بلجيكي"],
@@ -370,7 +361,7 @@ const T = [
 ["מחק פרויקט","Supprimer le projet","حذف المشروع"],["מחק מדידת הצעה","Supprimer la mesure de devis","حذف قياس العرض"],
 ["העתק לפרויקט ייצור","Copier vers un projet de fabrication","نسخ إلى مشروع تصنيع"],["הוסף פריט","Ajouter un élément","إضافة بند"],
 ["מידת פתח","Cote de baie","قياس الفتحة"],["לייצור","Fabrication","للتصنيع"],["שכפל","Dupliquer","تكرار"],
-["למעלה","Haut","أعلى"],["למטה","Bas","أسفل"],["הדמיה תלת־ממד","Simulation 3D","محاكاة ثلاثية الأبعاد"],
+["למעלה","Haut","أعلى"],["למטה","Bas","أسفل"],
 ["חסר","Manque","ناقص"],["רוחב","Largeur","العرض"],["גובה","Hauteur","الارتفاع"],
 ["עובי קיר (לארגז התריס)","Épaisseur du mur (coffre)","سماكة الجدار (لصندوق الأباجور)"],["גובה מסילה","Hauteur du rail","ارتفاع السكة"],["רוחב הקבוע","Largeur du fixe","عرض الثابت"],
 
@@ -457,12 +448,10 @@ const T = [
 ["התחבר עם חשבון הגוגל שלך, וכל הצוות יראה את אותם פרויקטים ואת כל הפעילות.","Connectez-vous avec votre compte Google : toute l'équipe verra les mêmes projets et toute l'activité.","سجّل الدخول بحساب Google الخاص بك، وسيرى كل الفريق نفس المشاريع وكل النشاط."],
 ["התחבר עם Google","Se connecter avec Google","الدخول عبر Google"],
 ["בחלון שהטלפון יפתח עכשיו בוחרים \"אפשר\". בלי זה אי אפשר להשתמש באפליקציה.","Dans la fenêtre que le téléphone va ouvrir, choisissez « Autoriser ». Sans cela, l'application ne peut pas être utilisée.","في النافذة التي سيفتحها الهاتف الآن اختر \"سماح\". بدون ذلك لا يمكن استخدام التطبيق."],
-
 ["אישרת את שיתוף המיקום באפליקציה, אבל עוד לא אישרת אותו בטלפון.","Vous avez accepté le partage de position dans l'application, mais pas encore sur le téléphone.","وافقتَ على مشاركة الموقع في التطبيق، لكنك لم توافق بعد في الهاتف."],
 ["לחץ על \"אפשר מיקום\" — הטלפון ישאל אותך, ובוחרים \"אפשר\".","Appuyez sur « Autoriser la position » — le téléphone vous le demandera, choisissez « Autoriser ».","اضغط \"السماح بالموقع\" — سيسألك الهاتف، فاختر \"سماح\"."],
 ["כדי להמשיך, מאפשרים לאפליקציה גישה למיקום. ברגע שתאפשר, האפליקציה תמשיך לבד.","Pour continuer, autorisez l'application à accéder à la position. Dès que c'est fait, l'application continue toute seule.","للمتابعة، اسمح للتطبيق بالوصول إلى الموقع. فور السماح، سيتابع التطبيق تلقائيًا."],
 ["אפשר מיקום","Autoriser la position","السماح بالموقع"],
-
 ["צריך לאפשר מיקום בטלפון","Il faut autoriser la localisation sur le téléphone","يجب السماح بالموقع في الهاتف"],
 ["אישרת את שיתוף המיקום באפליקציה, אבל הטלפון חוסם אותו.","Vous avez accepté le partage de position dans l'application, mais le téléphone le bloque.","وافقتَ على مشاركة الموقع في التطبيق، لكن الهاتف يحظره."],
 ["כדי להמשיך, מאפשרים לאפליקציה גישה למיקום ולוחצים \"נסה שוב\".","Pour continuer, autorisez l'application à accéder à la position puis appuyez sur « Réessayer ».","للمتابعة، اسمح للتطبيق بالوصول إلى الموقع ثم اضغط \"حاول مجددًا\"."],
@@ -470,21 +459,17 @@ const T = [
 ["באנדרואיד: לחיצה על סמל המנעול ליד הכתובת, ואז הרשאות ← מיקום ← אפשר.","Sur Android : touchez l'icône du cadenas près de l'adresse, puis Autorisations → Position → Autoriser.","في أندرويد: اضغط على رمز القفل بجانب العنوان، ثم الأذونات ← الموقع ← سماح."],
 ["באייפון: הגדרות ← פרטיות ואבטחה ← שירותי מיקום ← אתרי Safari ← בזמן השימוש.","Sur iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari → Lorsque l'app est active.","في iPhone: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← مواقع Safari ← أثناء استخدام التطبيق."],
 ["חסם את המיקום בטלפון","A bloqué la localisation sur le téléphone","حظر الموقع في الهاتف"],["act|חסם את המיקום בטלפון","a bloqué la localisation sur le téléphone","حظر الموقع في الهاتف"],
-
 ["נווט ללקוח ב-Waze","Naviguer vers le client avec Waze","التنقل إلى الزبون عبر Waze"],["בדרך אל","En route vers","في الطريق إلى"],["יצא","Parti","غادر"],
 ["act|יצא בדרך ללקוח","est parti chez le client","انطلق إلى الزبون"],["יצא בדרך ללקוח","Parti chez le client","انطلق إلى الزبون"],
-
 ["המיקום האחרון שלך, והמסלול שלך בכל יום.","Votre dernière position, et votre trajet de chaque jour.","موقعك الأخير، ومسارك في كل يوم."],
 ["המיקום והמסלול נמחקים אוטומטית אחרי {n} ימים.","La position et le trajet sont supprimés automatiquement après {n} jours.","يُحذف الموقع والمسار تلقائيًا بعد {n} أيام."],
 ["העובדים והיצרן משתפים מיקום רק כשהאפליקציה פתוחה אצלם, ורק אחרי שאישרו. המיקום והמסלול נשמרים {n} ימים.","Les employés et le fabricant ne partagent leur position que lorsque l'application est ouverte chez eux, et seulement après avoir accepté. La position et le trajet sont conservés {n} jours.","يشارك الموظفون والمصنّع موقعهم فقط عندما يكون التطبيق مفتوحًا لديهم، وبعد موافقتهم فقط. يُحفظ الموقع والمسار {n} أيام."],
 ["המיקום מתעדכן רק כשהאפליקציה פתוחה אצל העובד. המיקום והמסלול נשמרים {n} ימים.","La position n'est mise à jour que lorsque l'application est ouverte chez l'employé. La position et le trajet sont conservés {n} jours.","يتحدّث الموقع فقط عندما يكون التطبيق مفتوحًا لدى الموظف. يُحفظ الموقع والمسار {n} أيام."],
 ["מסלול של יום","Trajet du jour choisi","مسار يوم"],["מסלול","Trajet","المسار"],["אין מסלול ביום הזה","Pas de trajet ce jour-là","لا يوجد مسار في هذا اليوم"],
-
 ["כשהאפליקציה פתוחה בטלפון שלך, המיקום שלך נשלח למנהל ומוצג לו על מפה.","Lorsque l'application est ouverte sur votre téléphone, votre position est envoyée au responsable et affichée sur une carte.","عندما يكون التطبيق مفتوحًا على هاتفك، يُرسل موقعك إلى المدير ويظهر له على خريطة."],
 ["המנהל רואה את המיקום שלך רק כשהאפליקציה פתוחה. כשהיא סגורה או שהמסך כבוי, לא נשלח כלום.","Le responsable ne voit votre position que lorsque l'application est ouverte. Lorsqu'elle est fermée ou que l'écran est éteint, rien n'est envoyé.","يرى المدير موقعك فقط عندما يكون التطبيق مفتوحًا. عندما يكون مغلقًا أو الشاشة مطفأة، لا يُرسل شيء."],
 ["העובדים והיצרן משתפים מיקום רק כשהאפליקציה פתוחה אצלם, ורק אחרי שאישרו. המסלול נשמר {n} ימים.","Les employés et le fabricant ne partagent leur position que lorsque l'application est ouverte chez eux, et seulement après avoir accepté. Le trajet est conservé {n} jours.","يشارك الموظفون والمصنّع موقعهم فقط عندما يكون التطبيق مفتوحًا لديهم، وبعد موافقتهم فقط. يُحفظ المسار {n} أيام."],
 ["המיקום מתעדכן רק כשהאפליקציה פתוחה אצל העובד. המסלול נשמר {n} ימים.","La position n'est mise à jour que lorsque l'application est ouverte chez l'employé. Le trajet est conservé {n} jours.","يتحدّث الموقع فقط عندما يكون التطبيق مفتوحًا لدى الموظف. يُحفظ المسار {n} أيام."],
-
 ["שיתוף מיקום בזמן העבודה","Partage de position pendant le travail","مشاركة الموقع أثناء العمل"],
 ["אלום אלבז משתמשת באפליקציה כדי לתאם את העבודה בשטח.","Alum Elbaz utilise l'application pour coordonner le travail sur le terrain.","تستخدم ألوم ألباز التطبيق لتنسيق العمل في الميدان."],
 ["כשהאפליקציה פתוחה בטלפון שלך בשעות העבודה, המיקום שלך נשלח למנהל ומוצג לו על מפה.","Lorsque l'application est ouverte sur votre téléphone pendant les heures de travail, votre position est envoyée au responsable et affichée sur une carte.","عندما يكون التطبيق مفتوحًا على هاتفك خلال ساعات العمل، يُرسل موقعك إلى المدير ويظهر له على خريطة."],
@@ -502,7 +487,6 @@ const T = [
 ["חזרה להודעה","Retour au message","العودة إلى الرسالة"],
 ["אישר שיתוף מיקום","A accepté le partage de position","وافق على مشاركة الموقع"],["לא אישר שיתוף מיקום","N'a pas accepté le partage de position","لم يوافق على مشاركة الموقع"],
 ["טרם אישר שיתוף מיקום","N'a pas encore accepté le partage de position","لم يوافق بعد على مشاركة الموقع"],["טרם אישר את הנוסח החדש","N'a pas encore accepté le nouveau texte","لم يوافق بعد على النص الجديد"],
-
 ["מפת הצוות","Carte de l'équipe","خريطة الفريق"],["איפה העובדים והיצרן עכשיו","Où sont les employés et le fabricant","أين الموظفون والمصنّع الآن"],
 ["מפת הצוות זמינה למנהלים.","La carte de l'équipe est réservée aux responsables.","خريطة الفريق متاحة للمدراء."],
 ["המיקום מתעדכן רק כשהאפליקציה פתוחה אצל העובד, ובשעות העבודה. המסלול נשמר {n} ימים.","La position n'est mise à jour que lorsque l'application est ouverte chez l'employé, et pendant les heures de travail. Le trajet est conservé {n} jours.","يتحدّث الموقع فقط عندما يكون التطبيق مفتوحًا لدى الموظف، وخلال ساعات العمل. يُحفظ المسار {n} أيام."],
@@ -524,7 +508,6 @@ const T = [
 ["מיקום הצוות","Position de l'équipe","موقع الفريق"],["פעיל","Actif","مفعّل"],["כבוי","Désactivé","متوقف"],
 ["העובדים והיצרן משתפים מיקום רק בשעות האלה, וכשהאפליקציה פתוחה אצלם. בשבת — לא. המסלול נשמר {n} ימים.","Les employés et le fabricant ne partagent leur position que pendant ces heures, et lorsque l'application est ouverte chez eux. Jamais le samedi. Le trajet est conservé {n} jours.","يشارك الموظفون والمصنّع موقعهم فقط في هذه الساعات وعندما يكون التطبيق مفتوحًا لديهم. لا يوم السبت. يُحفظ المسار {n} أيام."],
 ["פתח את מפת הצוות","Ouvrir la carte de l'équipe","فتح خريطة الفريق"],
-
 ["כניסה עם מספר טלפון","Connexion avec un numéro de téléphone","الدخول برقم الهاتف"],["היכנס","Se connecter","دخول"],
 ["הקלד את מספר הטלפון שהמנהל הוסיף לצוות. המספר יינעל לטלפון הזה, ואי אפשר יהיה להיכנס איתו ממכשיר אחר.","Saisissez le numéro de téléphone que le responsable a ajouté à l'équipe. Le numéro sera verrouillé sur ce téléphone et ne pourra pas être utilisé sur un autre appareil.","أدخل رقم الهاتف الذي أضافه المدير إلى الفريق. سيُقفل الرقم على هذا الهاتف، ولن يمكن الدخول به من جهاز آخر."],
 ["באייפון: קודם מתקינים את האפליקציה למסך הבית, ונכנסים מתוכה.","Sur iPhone : installez d'abord l'application sur l'écran d'accueil, puis connectez-vous depuis celle-ci.","على iPhone: ثبّت التطبيق أولًا على الشاشة الرئيسية، ثم ادخل منه."],
@@ -671,35 +654,19 @@ const T = [
 ["act|העלה {n} פרויקטים מהטלפון שלו לצוות","a envoyé {n} projets de son téléphone à l'équipe","رفع {n} مشاريع من هاتفه إلى الفريق"],
 ["act|העלה {n} פרויקט מהטלפון שלו לצוות","a envoyé {n} projet de son téléphone à l'équipe","رفع مشروعًا واحدًا من هاتفه إلى الفريق"],
 
-/* ---------- הדמיה ---------- */
-["מערכת ההדמיה של אלום אלבז","Simulateur Alum Elbaz","نظام المحاكاة من ألوم ألباز"],["הדמיה — אלום אלבז","Simulation — Alum Elbaz","محاكاة — ألوم ألباز"],
-["סוג הפתח","Type d'ouverture","نوع الفتحة"],["חלון","Fenêtre","شبّاك"],["דלת","Porte","باب"],["דלת + קבוע","Porte + fixe","باب + ثابت"],["ויטרינה","Vitrine","واجهة زجاجية"],
-["מבנה (כנפיים)","Structure (vantaux)","الهيكل (الدرفات)"],["קבוע","Fixe","ثابت"],["{n} כנפיים","{n} vantaux","{n} درفات"],["כנף אחת","Un vantail","درفة واحدة"],["שתי כנפיים","Deux vantaux","درفتان"],
-["ארגז תריס","Coffre de volet","صندوق الأباجور"],["עם ארגז","Avec coffre","مع صندوق"],["גודל חלון (ס״מ)","Taille de la fenêtre (cm)","مقاس الشبّاك (سم)"],["מידות (ס״מ)","Dimensions (cm)","القياسات (سم)"],
-["סדרת פרופיל","Série de profilés","سلسلة البروفيل"],["צבעים מומלצים","Couleurs recommandées","ألوان مقترحة"],["כל מניפת הגוונים של קליל","Tout le nuancier Klil","كل مروحة ألوان كليل"],
-["חזית + חלוקות","Façade + divisions","الواجهة + التقسيمات"],["תלת־ממד","3D","ثلاثي الأبعاد"],["יישומים","Modèles","نماذج"],["חלק","Simple","سادة"],
-["בלי חלוקות","Sans divisions","بدون تقسيمات"],["חלוקה אחת","Une division","تقسيم واحد"],["עמוד מרכזי","Montant central","عمود وسطي"],["שלוש על שתיים","Trois sur deux","ثلاثة على اثنين"],
-["בלגי מלא","Belge complet","بلجيكي كامل"],["בלגי קלאסי","Belge classique","بلجيكي كلاسيكي"],["רשת מלאה","Grille complète","شبكة كاملة"],["בלגי","Belge","بلجيكي"],["בלגי פלוס","Belge Plus","بلجيكي بلس"],["בייסיק","Basic","بيسك"],
-["חלוקה אנכית","Division verticale","تقسيم عمودي"],["חלוקה אופקית","Division horizontale","تقسيم أفقي"],["מחק קו נבחר","Supprimer la ligne sélectionnée","حذف الخط المحدد"],
-["נקה הכל","Tout effacer","مسح الكل"],["העתק לשאר הכנפיים","Copier sur les autres vantaux","نسخ لباقي الدرفات"],["העתקה לכנפיים","Copie sur les vantaux","النسخ للدرفات"],
-["צד ההפעלה (במבט מבפנים)","Côté de la manœuvre (vu de l'intérieur)","جهة التشغيل (من الداخل)"],
-["הורדת התריס","Baisser le volet","إنزال الأباجور"],["הרמת התריס","Lever le volet","رفع الأباجور"],
-["פתיחה","Ouvrir","فتح"],["קיפ","Basculant","قلّاب"],["מצב ערב","Mode soir","وضع المساء"],["מצב יום","Mode jour","وضع النهار"],
-["מבט מבפנים","Vue intérieure","منظر من الداخل"],["מבט מבחוץ","Vue extérieure","منظر من الخارج"],["מבט מקרוב","Vue rapprochée","منظر قريب"],
-["כיוון פתיחה","Sens d'ouverture","اتجاه الفتح"],["מהאמצע","Depuis le centre","من الوسط"],["כולן לימין","Tous vers la droite","الكل إلى اليمين"],["כולן לשמאל","Tous vers la gauche","الكل إلى اليسار"],
-["טוען את ההדמיה…","Chargement de la simulation…","جارٍ تحميل المحاكاة…"],
-["המכשיר הזה לא מציג תלת־ממד, לכן מוצגת החזית.","Cet appareil n'affiche pas la 3D ; la vue de face est affichée.","هذا الجهاز لا يعرض الأبعاد الثلاثة، لذلك تُعرض الواجهة."],
-["שמור תמונה","Enregistrer l'image","حفظ الصورة"],["מסך מלא","Plein écran","ملء الشاشة"],["שתף","Partager","مشاركة"],
-["גוררים כדי לסובב, גלגלת או צביטה כדי להתקרב. חלוקות מציירים בתצוגת החזית.","Glissez pour pivoter, molette ou pincement pour zoomer. Les divisions se dessinent dans la vue de face.","اسحب للتدوير، العجلة أو القرص للتكبير. التقسيمات تُرسم في عرض الواجهة."],
-["קו ישר באצבע מתיישר לבד; ציור חופשי גדול — קשת, מלבן או עיגול — הופך לצורה נקייה על הכנף. לחיצה על קו/צורה בוחרת למחיקה, לחיצה בצד מנקה את הסימון.",
- "Une ligne tracée au doigt se redresse seule ; un grand tracé libre — arc, rectangle ou cercle — devient une forme nette sur le vantail. Touchez une ligne/forme pour la sélectionner, touchez à côté pour désélectionner.",
- "الخط المرسوم بالإصبع يستقيم تلقائيًا؛ الرسم الحر الكبير — قوس أو مستطيل أو دائرة — يتحول إلى شكل نظيف على الدرفة. الضغط على خط/شكل يحدده للحذف، والضغط بجانبه يلغي التحديد."],
-["בחר קודם קו או צורה (לחיצה), ואז מחק.","Sélectionnez d'abord une ligne ou une forme, puis supprimez.","اختر أولاً خطًا أو شكلاً (بالضغط)، ثم احذف."],
-["בחר קודם קו או צורה (לחיצה), ואז העתק.","Sélectionnez d'abord une ligne ou une forme, puis copiez.","اختر أولاً خطًا أو شكلاً (بالضغط)، ثم انسخ."],
-["אין כנפיים נוספות להעתיק אליהן.","Aucun autre vantail vers lequel copier.","لا توجد درفات أخرى للنسخ إليها."],["כבר קיים עותק זהה בכל הכנפיים.","Une copie identique existe déjà sur tous les vantaux.","توجد نسخة مطابقة في كل الدرفات."],
-["הקו מתפרס כבר על כל הרוחב.","La ligne couvre déjà toute la largeur.","الخط يمتد على كامل العرض."],["הצורה מתפרסת כבר על כל הרוחב.","La forme couvre déjà toute la largeur.","الشكل يمتد على كامل العرض."],
-["לנקות את כל החלוקות והצורות?","Effacer toutes les divisions et formes ?","مسح كل التقسيمات والأشكال؟"],["ניקוי","Effacement","مسح"],
-["לא הצלחתי לייצר תמונה — אפשר לצלם מסך ולשלוח.","Impossible de créer l'image — faites une capture d'écran.","تعذّر إنشاء الصورة — يمكنك أخذ لقطة شاشة وإرسالها."],
+/* ---------- כנפיים, תריס וזכוכית ---------- */
+
+["חלון","Fenêtre","شبّاك"],["דלת","Porte","باب"],["דלת + קבוע","Porte + fixe","باب + ثابت"],["ויטרינה","Vitrine","واجهة زجاجية"],
+["קבוע","Fixe","ثابت"],["{n} כנפיים","{n} vantaux","{n} درفات"],
+["ארגז תריס","Coffre de volet","صندوق الأباجور"],["עם ארגז","Avec coffre","مع صندوق"],
+["סדרת פרופיל","Série de profilés","سلسلة البروفيل"],
+["חלק","Simple","سادة"],
+["בלגי","Belge","بلجيكي"],["בלגי פלוס","Belge Plus","بلجيكي بلس"],["בייסיק","Basic","بيسك"],
+["פתיחה","Ouvrir","فتح"],["קיפ","Basculant","قلّاب"],
+["מבט מבפנים","Vue intérieure","منظر من الداخل"],
+["כיוון פתיחה","Sens d'ouverture","اتجاه الفتح"],
+["מסך מלא","Plein écran","ملء الشاشة"],["שתף","Partager","مشاركة"],
+["ניקוי","Effacement","مسح"],
 
 /* ---------- מסך תשלום ---------- */
 ["גישה מלאה — לכל החיים","Accès complet — à vie","وصول كامل — مدى الحياة"],["תשלום חד-פעמי שפותח את כל האפליקציה לתמיד.","Paiement unique qui débloque toute l'application pour toujours.","دفعة واحدة تفتح التطبيق كله للأبد."],
@@ -866,7 +833,6 @@ window.I18N_RX = [
   [/^לאשר את המדידות של (.+) ולשלוח ליצרן\? מהרגע הזה היצרן יראה את קובץ הייצור עם התמונות מהשטח — בלי מחירים ובלי פרטי לקוח$/, F(
     "Valider les mesures de $1 et les envoyer au fabricant ? Il verra dès maintenant le fichier de fabrication avec les photos du chantier — sans prix ni coordonnées du client",
     "الموافقة على قياسات $1 وإرسالها للمصنّع؟ من هذه اللحظة سيرى المصنّع ملف التصنيع مع صور الموقع — بدون أسعار ولا تفاصيل زبون")],
-  [/^(.+) — לחיצה על תמונה מגדילה, ״בחר״ מציב בהדמיה$/, F((m, t) => t(m[1]) + " — touchez une image pour l'agrandir, « Choisir » la place dans la simulation", (m, t) => t(m[1]) + " — اضغط على الصورة لتكبيرها، \"اختر\" يضعها في المحاكاة")],
   [/^סדרה (.+) היא סדרת הזזה — הפריט שבחרת הוא ציר\/קיפ\. לוודא לפני שליחה$/, F("La série $1 est une série coulissante — l'élément choisi est battant/basculant. À vérifier avant l'envoi", "السلسلة $1 هي سلسلة جرّار — البند الذي اخترته مفصلي/قلّاب. تأكد قبل الإرسال")],
   [/^לא נמצאו תוצאות ל"(.*)$/, F("Aucun résultat pour \"$1", "لا توجد نتائج لـ \"$1")]
 ];
