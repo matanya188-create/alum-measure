@@ -622,6 +622,7 @@ html.sb .topbar{top:var(--sbh,calc(env(safe-area-inset-top,0px) + 46px))}
 .job-path .on i{background:var(--acc)}.job-path .cur{color:var(--ink);font-weight:800}
 .job-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 .job-chips button{border:1.5px solid var(--line,#e3e7ee);background:var(--surface);color:var(--ink);border-radius:99px;padding:9px 14px;min-height:42px}
+.job-chips[data-multi] button.on::before{content:"✓ "}
 .job-chips button.on{border-color:var(--acc);background:var(--pen-soft);font-weight:800}
 .job-kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .job-kinds button.job-kind{border-width:2px;border-radius:18px;padding:12px 6px}
@@ -644,7 +645,7 @@ const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
 try{ localStorage.removeItem("alum_sim_v1" + SFX); }catch(e){}   /* שארית ממסך ההדמיה שהוסר (עבר לאתר) */
-const APP_VERSION = 117; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 118; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -5348,7 +5349,7 @@ function viewJob(){ return crmCan() ? '<div id="crmbox"><div class="card muted">
 function viewClients(parts){
   if(!crmCan()) return crmShell("לקוחות", "", "/");
   if(parts[1]) return '<div id="crmbox"><div class="card muted">טוען…</div></div>';
-  return crmShell("לקוחות", "", "/more",
+  return crmShell("רשימת הלקוחות", "", "/archive",
       '<div class="searchbar"><span class="si">🔍</span><input type="search" id="crmQ" placeholder="חיפוש לפי שם, טלפון או כתובת" value="'+esc(Crm.q)+'" oninput="Crm.q=this.value;crmViews(true)"></div>')
     +(crmCan() ? '<button class="btn primary fab" onclick="crmClientForm(\'\')">＋ לקוח חדש</button>' : '');
 }
@@ -5738,8 +5739,17 @@ function jobsHTML(){
   return crmJerr()+'<div class="cal-chips">'+Object.keys(JOB_FLT).map(k=>'<button type="button" class="cal-chip'+(Crm.jf===k?' on':'')+'" onclick="Crm.jf=\''+k+'\';crmViews(true)">'+JOB_FLT[k][0]+' <span class="num">'+all.filter(JOB_FLT[k][1]).length+'</span></button>').join("")+'</div>'
     +'<div class="card">'+(arr.length ? arr.map(e=>jobRow(e)).join("") : '<div class="muted">'+(q?"לא נמצאו עבודות מתאימות.":all.length?"אין כאן עבודות.":"עוד אין עבודות. כשלקוח מתקשר לוחצים על ״לקוח התקשר״.")+'</div>')
       +(Ord.err?'<div class="crm-late">ההזמנות לא נטענו: '+esc(Ord.err)+'</div>':!Ord.ready?'<div class="muted">ההזמנות נטענות…</div>':'')+'</div>'
+    +(q ? jobPeopleHTML(hit, new Set(arr.map(e=>e.cid))) : '')
     +(Crm.jf==="all"||Crm.jf==="proj" ? jobLooseHTML(hit) : '')
     +'<button type="button" class="crm-link" onclick="ordForm(\'\')">＋ פתיחת הזמנה בלי שיחה</button>';
+}
+/* חיפוש אחד לכול: גם לקוח שאין לו עבודה פתוחה נמצא מכאן */
+function jobPeopleHTML(hit, shown){
+  const a=crmClients().filter(c=>!shown.has(c.id) && hit({name:c.name, addr:c.addr, what:"", phone:c.phone})).sort((x,y)=>x.name.localeCompare(y.name,"he")).slice(0,20);
+  if(!a.length) return "";
+  const J=jobList();
+  return '<div class="crm-sec">לקוחות מהעבר</div><div class="card">'+a.map(c=>{ const n=J.filter(j=>j.cid===c.id).length;
+    return '<button type="button" class="job-row" onclick="Crm.back=\'/jobs\';nav(\'/clients/'+c.id+'\')"><span class="job-ic">👤</span><span class="grow"><b data-noi18n>'+esc(c.name)+'</b><small data-noi18n>'+esc([c.addr||(c.phone?cloudPhoneShow(c.phone):""), n===1?"עבודה אחת":n?n+" עבודות":"בלי עבודות"].filter(Boolean).join(" · "))+'</small></span><span class="chev">‹</span></button>'; }).join("")+'</div>';
 }
 /* מדידות והצעות של לקוח שאין לו שום עבודה ברשימה: מוצגות מקופלות, כדי ששום דבר לא יישאר מחוץ למקום אחד */
 function jobLoose(){
@@ -5775,7 +5785,7 @@ function jobHTML(id){
   const notes=Array.from(Crm.notes.values()).filter(x=>!x.del && (x.cid===id || (j.cid && x.cid===j.cid))).sort((a,b)=>cloudMs(b.ca)-cloudMs(a.ca));
   const go=(ic,to,t,s)=>'<div class="crm-has" role="button" tabindex="0" onclick="Crm.back=\'/job/'+id+'\';Crm.pb={id:\''+to.split("/")[2]+'\',to:\'/job/'+id+'\'};nav(\''+to+'\')"><div class="pchip pc3">'+ic+'</div><div class="grow"><b data-noi18n>'+t+'</b><div class="muted" data-noi18n>'+s+'</div></div><div class="chev">‹</div></div>';
   const p=j.pid && proj(j.pid), o=j.oid && Ord.docs.get(j.oid), cl=jobCl(j), links=[];
-  if(cl) links.push(go("👤","/clients/"+cl.id,"כרטיס הלקוח","פרטים, משימות וכל מה שיש לו אצלנו"));
+  if(cl) links.push(go("👤","/clients/"+cl.id,"ההיסטוריה של הלקוח","כל העבודות, השיחות והמשימות שלו"));
   if(p) links.push(go("📐","/p/"+p.id,((p.kind||"production")==="quote"?"הצעת מחיר · ":"מדידה · ")+esc(pname(p)),(p.items||[]).length+" פריטים"+(crmPriced(p)?" · הצעה: "+money(quoteTotals(p).total):"")));
   const byPh=e.phone && crmLinks().get(e.phone);   /* מדידות והצעות של אותו לקוח, גם אם לא נפתחו מהעבודה */
   if(byPh) byPh.pr.concat(byPh.qu).filter(x=>x.id!==j.pid).forEach(x=>links.push(go(x.kind==="quote"?"💰":"📐","/p/"+x.id,(x.kind==="quote"?"הצעת מחיר":"מדידה")+" · "+esc(pname(x)),(x.items||[]).length+" פריטים"+(crmPriced(x)?" · הצעה: "+money(quoteTotals(x).total):""))));
@@ -5808,17 +5818,17 @@ function jobHTML(id){
 function viewMore(){
   const it=(ic,cls,t,s,to)=>'<div class="menu-card" onclick="nav(\''+to+'\')"><div class="mc-ic '+cls+'">'+ic+'</div><div class="grow"><div class="mc-t">'+t+'</div><div class="mc-s">'+s+'</div></div><div class="mc-arrow">‹</div></div>';
   return '<div class="topbar"><div class="grow"><h1>עוד</h1></div>'+cloudPillHTML()+trackBadgeHTML()+'</div>'
-    +it("👥","pc3","כל הלקוחות","חיפוש לפי שם, טלפון או כתובת","/clients")
     +it("📍","pc3","מפת הצוות","איפה העובדים והיצרן עכשיו","/map")
     +it("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity")
     +(bizCan()?it("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
     +siteCard()
-    +it("🗂️","pc2","ארכיון","כל המדידות והצעות המחיר","/archive")
+    +it("🗂️","pc2","ארכיון","רשימת הלקוחות, מדידות והצעות מחיר","/archive")
     +it("⚙️","pc4","הגדרות","שפה, צוות, עדכונים והתנתקות","/settings");
 }
 function viewArchive(){
   const it=(ic,cls,t,s,to)=>'<div class="menu-card" onclick="nav(\''+to+'\')"><div class="mc-ic '+cls+'">'+ic+'</div><div class="grow"><div class="mc-t">'+t+'</div><div class="mc-s">'+s+'</div></div><div class="mc-arrow">‹</div></div>';
   return cloudTopbar("ארכיון","/")
+    +it("👥","pc0","רשימת הלקוחות","כל מי שפנה אי פעם","/clients")
     +it("📐","pc3","מדידות ליצרן","מידות לייצור · "+countKind("production"),"/projects")
     +it("💰","pc1","הצעות מחיר","מדידה, תמחור והצעה ללקוח · "+countKind("quote"),"/quotes")
     +'<div class="card muted">מה שפתוח עכשיו נמצא ב״עבודות״. כאן מחפשים מסמך ישן, או מתחילים מדידה בלי עבודה.</div>';
@@ -5930,7 +5940,7 @@ function jobCall(cid, num){
       const raw=ov.$("#jfPhone").value.trim(), phone=raw?cloudPhoneNorm(raw):"", name0=ov.$("#jfName").value.trim(), addr=ov.$("#jfAddr").value.trim(), k=ov.val("#jfKind")==="proj"?"proj":"fix";
       if(!name0 && !raw){ uiAlert("צריך למלא שם או טלפון.","לקוח התקשר"); return false; }
       if(raw && !phone){ uiAlert("מספר הטלפון לא תקין.","לקוח התקשר"); return false; }
-      const what=[ov.val("#jfWhat"), ov.$("#jfMore").value.trim()].filter(x=>x && x!=="אחר").join(", ").slice(0,200) || "לבירור";
+      const what=ov.vals("#jfWhat").concat(ov.$("#jfMore").value.trim()).filter(x=>x && x!=="אחר").join(", ").slice(0,200) || "לבירור";
       const M=Cloud.m, u=Cloud.user, b=M.writeBatch(Cloud.db), ts=M.serverTimestamp(), id=uid();
       const known=(phone && crmClients().find(x=>x.phone===phone)) || (c0 && !c0.del && (!phone || !c0.phone) ? c0 : null), name=name0 || (known?known.name:cloudPhoneShow(phone));
       const cl=known ? known.id : uid();
@@ -5941,7 +5951,7 @@ function jobCall(cid, num){
       await crmSend(b.commit());
       Crm.jback="/day"; nav("/job/"+id); cloudToast("נפתחה עבודה. הצעד הבא: "+(k==="fix"?"לתאם ביקור":"לתאם מדידה"));
     });
-  const kd=()=>{ const k=ov.val("#jfKind")==="proj"?"proj":"fix"; ov.$("#jfWhat").innerHTML=jobChips("jfW", JOB_WHAT[k].map(x=>[x,x]), JOB_WHAT[k][0]); ov.$("#jfNext").textContent="אחרי השמירה ייפתח הצעד הבא ״"+(k==="fix"?"לתאם ביקור":"לתאם מדידה")+"״, והוא יופיע ב״היום״."; };
+  const kd=()=>{ const k=ov.val("#jfKind")==="proj"?"proj":"fix"; ov.$("#jfWhat").innerHTML=jobChips("jfW", JOB_WHAT[k].map(x=>[x,x]), [], true)+'<div class="hint">אפשר לסמן כמה דברים יחד.</div>'; ov.$("#jfNext").textContent="אחרי השמירה ייפתח הצעד הבא ״"+(k==="fix"?"לתאם ביקור":"לתאם מדידה")+"״, והוא יופיע ב״היום״."; };
   ov.$("#jfKind").addEventListener("pick",kd); kd();
   const find=()=>{
     const ph=cloudPhoneNorm(ov.$("#jfPhone").value.trim()), c=(ph && crmClients().find(x=>x.phone===ph)) || (c0 && !ph ? c0 : null), box=ov.$("#jfKnown"); box.hidden=!c; box.textContent="";
@@ -5969,9 +5979,9 @@ const JOB_ACT={
       const p=jobSum(ov,"#jsP"); await jobSave(e.id, {st:"pay", due:crmToday(), price:p}, (f?"הקריאה טופלה":"ההתקנה בוצעה")+(p?", "+jobNis(p):""), b=>jobCalDone(b,e)); cloudToast("הצעד הבא: לגבות תשלום"); });
   },
   needpart(e, same){
-    const def=/מנעול/.test(e.what)?"מנעול":/גלגל/.test(e.what)?"גלגלים":/ידית/.test(e.what)?"ידית":"זכוכית";
-    const ov=jobSheet("איזה חלק להזמין?", jobChips("jsC",JOB_PARTS.map(x=>[x,x]),def)+'<label for="jsT">פירוט (מידה, סוג)</label><input id="jsT" maxlength="150" autocomplete="off">'+jobAuto("בעוד 3 ימים תופיע תזכורת לבדוק אם הגיע."), "", async ()=>{
-      const c=ov.val("#jsC"), t=ov.$("#jsT").value.trim(), part=[c==="אחר"?"":c, t].filter(Boolean).join(" ").slice(0,200);
+    const w=e.what.replace("מנעול או ידית","מנעול"), def=JOB_PARTS.filter(x=>x!=="אחר" && w.includes(x));
+    const ov=jobSheet("מה להזמין?", jobChips("jsC",JOB_PARTS.map(x=>[x,x]),def,true)+'<div class="hint">אפשר לסמן כמה חלקים יחד.</div>'+'<label for="jsT">פירוט (מידה, סוג)</label><input id="jsT" maxlength="150" autocomplete="off">'+jobAuto("בעוד 3 ימים תופיע תזכורת לבדוק אם הגיע."), "", async ()=>{
+      const c=ov.vals("#jsC").filter(x=>x!=="אחר").join(", "), t=ov.$("#jsT").value.trim(), part=[c, t].filter(Boolean).join(" ").slice(0,200);
       if(!part){ uiAlert("צריך לכתוב איזה חלק.","עבודות"); return false; } if(!same()) return;
       const due=jobKey(3); await jobSave(e.id, {st:"part", part:part, due:due, cal:""}, "הוזמן: "+part, b=>jobCalDone(b,e)); cloudToast("תזכורת נקבעה: "+jobDay(due)); });
   },
