@@ -1426,6 +1426,7 @@ function renderRoute(){
   const parts = location.hash.replace(/^#\/?/,"").split("/").filter(Boolean);
   const app = document.getElementById("app");
   if(ordLeaveGuard(parts)) return;   /* הזמנה עם שינויים שלא נשמרו */
+  if(parts[0]==="call"){ callLink(parts[1]); parts.length=0; }
   if(!parts.length && gateOpen() && crmCan()) parts.push("day");   /* מסך הבית של מנהל ומפתח = ״היום״ */
   if(parts[0]!=="activity") cloudActivityStop();
   if(parts[0]!=="orders" && !crmRoute(parts[0])) ordStop();
@@ -5341,6 +5342,7 @@ function afterCrmRender(parts){
 }
 /* ציור מחדש בלי קפיצה, ובלי לדרוס שדה שמקלידים בו (אלא אם force) */
 function crmViews(force){
+  callOpen();
   const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean);
   if(!p.length && crmCan()) p.push("day");
   if(!crmRoute(p[0])) return;
@@ -5807,12 +5809,27 @@ const jobBadSum=(ov,s)=>{ const v=String(ov.$(s).value||"").replace(/[,\s₪]/g,
 const jobSumIn=(id,label,v)=>'<label for="'+id+'">'+label+'</label><input id="'+id+'" class="num" dir="ltr" inputmode="numeric" maxlength="12" autocomplete="off" value="'+(v||"")+'">';
 
 /* ״לקוח התקשר״: פותח כרטיס לקוח (או מוצא את הקיים לפי הטלפון) ועבודה עם צעד הבא */
-function jobCall(cid){
+/* קישור מהתראה בסוף שיחה: #/call/<מספר>. רק ממלא את הטופס, שום דבר לא נשמר בלי לחיצה. המספר יורד מיד מהכתובת */
+function callLink(raw){
+  let n=""; try{ n=decodeURIComponent(raw||""); }catch(e){}
+  n=/^[\d+\-(). ]{3,24}$/.test(n) ? n.trim() : "";
+  const p=cloudPhoneNorm(n);
+  Crm.callIn={n:(p?cloudPhoneShow(p):n).slice(0,20), t:Date.now()};
+  try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){}
+}
+/* נפתח ברגע שהנתונים נטענו, ולא מעל חלון פתוח. קישור ישן מ-10 דקות נזרק */
+function callOpen(){
+  const c=Crm.callIn; if(!c) return;
+  if(Date.now()-c.t>600000 || (Cloud.ready && !crmCan())){ Crm.callIn=null; return; }
+  if(!crmCan() || (Crm.ready&7)!==7 || document.querySelector(".modal-overlay")) return;
+  Crm.callIn=null; jobCall("", c.n);
+}
+function jobCall(cid, num){
   if(!crmCan() || (Crm.ready&7)!==7){ cloudToast("רגע, הנתונים עוד נטענים"); return; }
   const c0=cid ? Crm.cl.get(cid) : null;
   const kind=(k,s)=>'<button type="button" data-v="'+k+'" class="job-kind'+(k==="fix"?' on':'')+'" aria-pressed="'+(k==="fix")+'"><span aria-hidden="true">'+JOB_KIND[k][0]+'</span><b>'+JOB_KIND[k][1]+'</b><small>'+s+'</small></button>';
   const ov=jobSheet("לקוח התקשר", ctBtn("jfName","jfPhone","jfAddr")
-    +'<label for="jfPhone">טלפון</label><input id="jfPhone" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="off" value="'+esc(c0&&c0.phone?cloudPhoneShow(c0.phone):"")+'">'
+    +'<label for="jfPhone">טלפון</label><input id="jfPhone" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="off" value="'+esc(c0&&c0.phone?cloudPhoneShow(c0.phone):num||"")+'">'
     +'<div id="jfKnown" class="job-auto" hidden></div>'
     +'<label for="jfName">שם</label><input id="jfName" maxlength="100" autocomplete="off" value="'+esc(c0?c0.name:"")+'" data-noi18n>'
     +'<label>מה צריך?</label><div class="job-chips job-kinds" id="jfKind">'+kind("fix","תקלה או החלפת חלק")+kind("proj","מדידה והצעת מחיר")+'</div>'
