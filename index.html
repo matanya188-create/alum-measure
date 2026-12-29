@@ -595,6 +595,34 @@ html.sb .topbar{top:var(--sbh,calc(env(safe-area-inset-top,0px) + 46px))}
 .crm-tag{font-size:.74rem;border-radius:99px;padding:2px 10px;background:var(--line,#e3e7ee);font-weight:600}
 .crm-tag.warn{background:rgba(224,79,63,.12);color:var(--danger)}
 /* עבודות: לשוניות, שורות, ״הצעד הבא״ ומסלול */
+/* ---- מחירון החברה ---- */
+.pl{--c:#0b7f89;--tint:color-mix(in srgb,var(--c) 11%,var(--surface));font-size:17px;line-height:1.5;padding-bottom:40px;text-align:right}
+.pl header{background:var(--c);color:#fff;margin:0 -14px;padding:16px 16px 20px;border-radius:0 0 22px 22px}
+.pl h1{font-size:1.9rem;line-height:1.15;font-weight:800;outline:0}.pl header p{margin:6px 0 0}
+.pl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:12px}
+.pl-top button{min-height:44px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:700}
+.pl-bar{height:10px;border-radius:9px;background:rgba(0,0,0,.28);margin-top:16px;overflow:hidden}.pl-bar i{display:block;height:100%;background:#ffd84d;border-radius:9px}
+.pl nav{display:flex;gap:8px;overflow-x:auto;padding:14px 2px;scrollbar-width:none}
+.pl nav button{flex:none;border:2px solid var(--k);border-radius:99px;padding:8px 15px;min-height:44px;font-size:15px;font-weight:600}
+.pl nav button[aria-current]{background:var(--k);color:#fff}.pl nav button.f::after{content:" ✓";font-weight:800}
+.pl-q{background:var(--tint);border-radius:18px;padding:14px 16px;margin-bottom:12px;scroll-margin-bottom:120px}
+.pl-q b{font-weight:700;font-size:18px;display:block}.pl-q small{display:block;font-size:15px;color:var(--ink2);font-weight:400}
+.pl-q.off .pl-in{display:none}.pl-q.off b{opacity:.65;text-decoration:line-through}
+.pl-q.warn{background:#ffd84d;color:#2b2300}.pl-q.warn small{color:#4a3d00}
+.pl-in{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.pl-in label{flex:1 1 135px;min-width:0;font-size:14px;margin:0}
+.pl-m{display:flex;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:12px;margin-top:3px;color:var(--ink)}
+.pl-m:focus-within{border-color:var(--c)}.pl-m span{padding-inline-start:12px;font-weight:700}
+.pl-m input{flex:1;min-width:0;border:0;background:none;padding:11px 10px;font-size:20px;font-weight:700;outline:0;text-align:right}.pl .pl-m input:focus{outline:0}
+.pl textarea,.pl-t{margin-top:6px;font-size:17px;font-weight:400;scroll-margin-bottom:120px}.pl-m input{scroll-margin-bottom:120px}
+.pl-a{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:4px}.pl-a button{min-height:44px;font-size:15px;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}
+.pl-seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pl-seg button{flex:1 1 100px;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:600;padding:8px}
+.pl-seg button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.pl-add{width:100%;min-height:52px;border:2px dashed var(--c);border-radius:16px;font-weight:700}
+.pl-sum{display:flex;justify-content:space-between;gap:12px;width:100%;border-bottom:1px solid var(--line);padding:14px 4px;text-align:start;min-height:48px}
+.pl-foot{position:fixed;bottom:0;left:0;right:0;z-index:28;background:var(--surface);border-top:1px solid var(--line);padding:12px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.pl-foot div{display:flex;gap:10px;max-width:732px;margin:auto}.pl-foot button{flex:1;min-height:54px;border-radius:14px;font-weight:700;border:2px solid var(--c)}
+.pl-foot .go{flex:2;background:var(--c);color:#fff;font-size:19px}.pl-foot button:disabled{opacity:.6}
+body:has(#plRoot) .cloud-toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .job-tabs{position:fixed;bottom:0;left:0;right:0;z-index:28;display:flex;justify-content:center;background:var(--surface);border-top:1px solid var(--line,#e3e7ee);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);direction:rtl}
 .job-tabs button{flex:1;max-width:190px;min-width:0;min-height:60px;padding:8px 2px;color:var(--ink2);font-size:.78rem}
 .job-tabs span{display:block;font-size:1.25rem;line-height:1.3}
@@ -645,7 +673,7 @@ const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
 try{ localStorage.removeItem("alum_sim_v1" + SFX); }catch(e){}   /* שארית ממסך ההדמיה שהוסר (עבר לאתר) */
-const APP_VERSION = 118; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 119; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1445,6 +1473,7 @@ function renderRoute(){
   const app = document.getElementById("app");
   if(ordLeaveGuard(parts)) return;   /* הזמנה עם שינויים שלא נשמרו */
   if(parts[0]==="call"){ callLink(parts[1]); parts.length=0; }
+  if(parts[0]==="pricelist" && !crmCan()){ Pl.want=Date.now(); try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){} parts.length=0; }   /* קישור לפני כניסה או טעינה: נפתח כשמוכן */
   if(!parts.length && gateOpen() && crmCan()) parts.push("day");   /* מסך הבית של מנהל ומפתח = ״היום״ */
   if(parts[0]!=="activity") cloudActivityStop();
   if(parts[0]!=="orders" && !crmRoute(parts[0])) ordStop();
@@ -1465,7 +1494,8 @@ function renderRoute(){
     else if(parts[2]==="quote-export"){ app.innerHTML = viewQuoteExport(p); }
     else app.innerHTML = viewProject(p);
   } else if(parts[0]==="archive"){ if(!crmCan()){ nav("/"); return; } app.innerHTML = viewArchive();
-  } else if(parts[0]==="projects"){ app.innerHTML = viewList("production"); afterListRender(); }
+  } else if(parts[0]==="pricelist"){ app.innerHTML = viewPricelist(); plDraw(); }
+  else if(parts[0]==="projects"){ app.innerHTML = viewList("production"); afterListRender(); }
   else if(parts[0]==="quotes"){ app.innerHTML = viewList("quote"); afterListRender(); }
   else if(parts[0]==="pricing"){ app.innerHTML = crmCan() ? viewList("quote") : viewPricingList(); afterListRender(); }
   else if(parts[0]==="orders"){ app.innerHTML = viewOrders(parts); afterOrdersRender(); }
@@ -2516,7 +2546,8 @@ function gateOpen(){
    לא נוגע בענן — רץ רק כשהסנכרון עצור, ולא עובר דרך save(), כדי ששום מחיקה לא תעלה לצוות. */
 function localDrop(){
   if(Cloud.ready) return;
-  [LS_KEY, DRAFT_KEY, CAL_KEY, "alum_cal_v1", "alum_biz_v1"].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  Pl.D=null; Pl.dirty=false;
+  [LS_KEY, DRAFT_KEY, CAL_KEY, PL_KEY, "alum_cal_v1", "alum_biz_v1"].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
   calTokForget(); Cal.month=""; Cal.docs=new Map(); Cal.g=[]; Cal.at=0; Cal.people=null;
   DB=load(); draft=null; draftPid=null; draftIid=null;
 }
@@ -4798,6 +4829,7 @@ function cloudRender(){
   const r=location.hash.replace(/^#\/?/,"").split("/")[0];
   if((r==="projects"||r==="quotes"||r==="pricing") && document.getElementById("listbox")){ renderList(); return; }
   if(r==="activity" && document.getElementById("actbox")){ renderActivityList(); return; }
+  if(r==="pricelist" && document.getElementById("plRoot")){ plRemote(); return; }
   if(r==="orders" && document.getElementById("ordbox")){ afterOrdersRender(); return; }
   if((crmRoute(r) || r==="") && document.getElementById("crmbox")){ crmViews(); return; }
   if(r==="team" && document.getElementById("teambox")){ renderTeamList(); return; }
@@ -5815,6 +5847,151 @@ function jobHTML(id){
     +(j.virt ? '' : '<div class="card"><div class="rowline wrap">'+(end?'':'<button type="button" class="btn small" onclick="jobAct(\''+id+'\',\'no\')">סגירה בלי ביצוע</button>')+'<button type="button" class="btn danger small" onclick="jobDelete(\''+id+'\')">מחיקת העבודה</button></div></div>');
 }
 /* ״עוד״: כל מה שהיה במסך הבית, במקום אחד */
+/* ================= מחירון החברה (#/pricelist) =================
+   מנהל ומפתח בלבד. נשמר במסמך אחד prices/pricelist (הכללים שם כבר חוסמים את כל השאר). גרסאות ישנות מתעלמות ממנו.
+   שורה: [מזהה, שם, הסבר, יחידה]. קודי הסדרות כמו ב-PROFILES. מזהה לא משתנה ולא ממוחזר לעולם: המחירים שמורים לפיו.
+   מה שממלאים נשמר בטלפון מיד; לצוות זה מגיע רק בלחיצה על ״שליחה״. התוכן בעברית בלבד. */
+const PL_KEY="alum_pricelist_v1"+SFX, PL_ID="pricelist", PL_U=["למ״ר","ליחידה","למטר"];
+const PL_S=[
+{k:"gen",n:"כללי",c:"#0b7f89",t:"נתחיל מהכללים",s:"זה חל על כל המחירים בהמשך",ch:[
+ ["vat","המחירים שתכתוב הם","",["לפני מע״מ","כולל מע״מ"]],["inst","מחיר של מוצר כולל התקנה?","",["כן, כולל","לא, בנפרד"]]],
+ r:[["g_min","מינימום לעבודה","הסכום הכי נמוך שבשבילו יוצאים לעבודה","לעבודה"],["g_inst","התקנה","אם היא בנפרד מהמוצר","למ״ר"],["g_measure","ביקור מדידה","אם זה חינם כותבים 0","לביקור"],["g_far","תוספת נסיעה רחוקה","","לק״מ"],["g_remove","פירוק ופינוי חלון ישן","","ליחידה"],["g_crane","מנוף","","ליום"],["g_floor","תוספת קומה גבוהה בלי מעלית","","לקומה"],["g_scaf","פיגום או סנפלינג","","ליום"]],
+ tx:[["g_disc","מתי נותנים הנחה, וכמה?","למשל: מעל 10 חלונות, 5 אחוז"],["g_area","מאיזה מרחק מתחילה תוספת נסיעה?","למשל: מעל 40 ק״מ מהמפעל"]]},
+{k:"svc",n:"קריאות שירות",c:"#c2410c",t:"קריאות שירות",s:"המחיר ללקוח כולל עבודה וחלק",r:[["s_visit","הגעה ובדיקה","ביקור, גם אם לא תיקנו","לביקור"],["s_hour","שעת עבודה","לעבודה שלא ברשימה","לשעה"],["s_wheel","החלפת גלגלים","","לכנף"],["s_lock","החלפת מנעול","","ליחידה"],["s_handle","החלפת ידית","","ליחידה"],["s_adjust","כיוון וסגירה של חלון או דלת","","ליחידה"],["s_hinge","החלפת צירים","","לכנף"],["s_drei","תיקון מנגנון דריי קיפ","","ליחידה"],["s_seal","החלפת גומיות ומברשות","","לכנף"],["s_sil","איטום בסיליקון","","למטר"],["s_net","החלפת רשת","","לכנף"],["s_belt","החלפת רצועה או חבל לתריס","","ליחידה"],["s_motor","החלפת מנוע לתריס","","ליחידה"],["s_slat","החלפת שלב בתריס","","לשלב"],["s_urgent","תוספת לקריאה דחופה","אותו יום, ערב או שישי","לקריאה"]]},
+{k:"rgl",n:"החלפת זכוכית",c:"#0369a1",t:"החלפת זכוכית קיימת",s:"המחיר כולל פירוק, זכוכית חדשה והרכבה",min:1,r:[["r_plain","זכוכית רגילה","","למ״ר"],["r_temp","מחוסמת","","למ״ר"],["r_lam","שכבתית (טריפלקס)","","למ״ר"],["r_dbl","בידודית (כפולה)","","למ״ר"],["r_matt","חלבית או מט","","למ״ר"],["r_show","זכוכית למקלחון","","למ״ר"]]},
+{k:"wsl",n:"חלונות הזזה",c:"#1d4ed8",t:"חלונות הזזה",s:"חלון סטנדרטי של 2 כנפיים, עם זכוכית בסיסית",min:1,u:1,r:[["w_7000","קליל 7000","בייסיק, הנפוץ","למ״ר"],["w_7600","קליל 7600","באוהאוס, פרופיל צר","למ״ר"],["w_7100","קליל 7100","בלגי פלוס","למ״ר"],["w_7300","קליל 7300","בלגי","למ״ר"],["w_1700","קליל 1700","בלגי, מראה ברזל","למ״ר"],["w_3s","תוספת ל-3 כנפיים","","ליחידה"],["w_4s","תוספת ל-4 כנפיים מפגש","","ליחידה"],["w_fix","תוספת לקבוע תחתון","","ליחידה"],["w_net","רשת לחלון הזזה","אם היא לא כלולה במחיר","לכנף"]]},
+{k:"whi",n:"חלונות פתיחה",c:"#6d28d9",t:"חלונות פתיחה, קיפ וקבוע",s:"המחיר הבסיסי הוא לחלון פתיחה רגיל",min:1,u:1,r:[["h_4500","קליל 4500","קלאסי","למ״ר"],["h_5500","קליל 5500","כנף סמויה","למ״ר"],["h_5600","קליל 5600","באוהאוס, פרופיל צר","למ״ר"],["h_4100","קליל 4100","בלגי פלוס","למ״ר"],["h_4300","קליל 4300","בלגי, מראה ברזל","למ״ר"],["h_4350","קליל 4350","בלגי חלק","למ״ר"],["h_fixed","חלון קבוע","בלי פתיחה","למ״ר"],["h_kipp","תוספת לקיפ","","ליחידה"],["h_drei","תוספת לדריי קיפ","","ליחידה"],["h_net","רשת לחלון פתיחה","","ליחידה"]]},
+{k:"vit",n:"ויטרינות",c:"#be185d",t:"ויטרינות הזזה",s:"ויטרינה של 2 כנפיים, עם זכוכית בסיסית",min:1,u:1,r:[["v_9000","קליל 9000","בייסיק","למ״ר"],["v_9200","קליל 9200","למפתחים גדולים","למ״ר"],["v_9400","קליל 9400","FINE / נוף, מינימליסטית","למ״ר"],["v_1400","קליל 1400","ZEROLINE, כמעט בלי מסגרת","למ״ר"],["v_2200","קליל 2200","BOLD, מפתחי ענק והרם הזז","למ״ר"],["v_2600","קליל 2600","באוהאוס, מפתחי ענק","למ״ר"],["v_3s","תוספת ל-3 כנפיים","","ליחידה"],["v_4s","תוספת ל-4 כנפיים","","ליחידה"],["v_net","רשת לוויטרינה","","לכנף"],["v_rail","מסילה שקועה ברצפה","","למטר"]]},
+{k:"dor",n:"דלתות",c:"#a16207",t:"דלתות אלומיניום",s:"המחיר לדלת אחת מוכנה",r:[["d_4500","דלת ציר קליל 4500","","ליחידה"],["d_5500","דלת ציר קליל 5500","","ליחידה"],["d_5600","דלת ציר קליל 5600","","ליחידה"],["d_belg","דלת בלגית","4100 או 4300","ליחידה"],["d_two","דלת דו כנפית","","ליחידה"],["d_drei","דלת עם חלון דריי קיפ","","ליחידה"],["d_side","תוספת קבוע בצד","","למ״ר"],["d_inst","דלת למוסדות","","ליחידה"],["d_lock","תוספת מנעול חשמלי או חכם","","ליחידה"]]},
+{k:"shu",n:"תריסים",c:"#15803d",t:"תריסים",s:"",min:1,r:[["t_belt","תריס גלילה ידני","רצועה או חבל","למ״ר"],["t_elec","תריס גלילה חשמלי","כולל מנוע","למ״ר"],["t_mono","תוספת מונובלוק","","ליחידה"],["t_box","ארגז תריס","","למטר"],["t_slide","תריס הזזה","","למ״ר"],["t_remote","שלט או חיבור לבית חכם","","ליחידה"]]},
+{k:"oth",n:"פרגולות ועוד",c:"#0f766e",t:"פרגולות, סגירות ומקלחונים",s:"וגם גדרות, מחיצות וחיפוי",min:1,r:[["o_close","סגירת מרפסת / סגירת חורף","","למ״ר"],["o_perg","פרגולת אלומיניום","","למ״ר"],["o_pelec","פרגולה חשמלית","","למ״ר"],["o_roof","קירוי לפרגולה","","למ״ר"],["o_sh1","מקלחון חזית","","ליחידה"],["o_sh2","מקלחון פינתי","","ליחידה"],["o_fence","גדר אלומיניום","","למטר"],["o_gate","שער כניסה להולכי רגל","","ליחידה"],["o_gatec","שער חניה חשמלי","","ליחידה"],["o_part","מחיצת זכוכית למשרד","","למ״ר"],["o_clad","חיפוי אלומיניום בקליק","","למ״ר"],["o_plis","רשת פליסה","","למ״ר"]]},
+{k:"ext",n:"זכוכית וצבע",c:"#9333ea",t:"תוספות זכוכית, צבע וידיות",s:"כמה מוסיפים מעל המחיר הבסיסי",r:[["e_temp","זכוכית מחוסמת","במקום הבסיסית","למ״ר"],["e_lam","זכוכית שכבתית","","למ״ר"],["e_dbl","זכוכית בידודית","","למ״ר"],["e_lowe","בידודית Low-E","חוסמת חום","למ״ר"],["e_matt","חלבית או מט","","למ״ר"],["e_bars","חלוקה בלגית","","למ״ר"],["e_color","צבע מהמניפה שאינו לבן","","למ״ר"],["e_ral","צבע מיוחד בהזמנה (RAL)","","למ״ר"],["e_wood","גוון דמוי עץ","","למ״ר"],["e_handle","ידית משודרגת","","ליחידה"]],
+ tx:[["e_base","איזו זכוכית נחשבת אצלך בסיסית?","למשל: 6 מ״מ רגילה, או בידודית"],["e_basec","איזה צבע כלול במחיר?","למשל: לבן וטבעי"]]}
+];
+const PL_END=PL_S.length;
+const Pl={D:null, i:0, dirty:false, base:"", st:"", want:0, msg:""};
+const plNew=()=>({v:{},tx:{},ch:{},un:{},add:{}});
+const plSrv=()=>{ const x=Cloud.prices && Cloud.prices.get(PL_ID); return x && !x.deleted && typeof x.d==="string" && cloudObj(x.d) ? x : null; };
+/* נתונים מהענן או מהטלפון: רק מזהים מוכרים ורק טקסט באורך סביר */
+function plClean(o){
+  const r=plNew(), g=k=>{ const x=o && o[k]; return x && typeof x==="object" ? x : {}; }, own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k) ? x[k] : undefined;
+  const v=g("v"), tx=g("tx"), ch=g("ch"), un=g("un"), add=g("add"), num=x=>typeof x==="string" && /^\d{0,8}(\.\d{0,2})?$/.test(x) ? x : "";
+  const one=(id,cu)=>{ const x=own(v,id); if(!x || typeof x!=="object") return; const y={};
+    if(num(x.p)) y.p=x.p; if(num(x.m)) y.m=x.m; if(x.no===1) y.no=1; if(typeof x.o==="string") y.o=x.o.slice(0,200);
+    if(cu){ y.n=crmS(x.n,80); y.u=PL_U.includes(x.u) ? x.u : PL_U[0]; } if(Object.keys(y).length) r.v[id]=y; };
+  PL_S.forEach(s=>{
+    s.r.forEach(x=>one(x[0]));
+    const a=own(add,s.k); if(Array.isArray(a)){ r.add[s.k]=a.filter(id=>typeof id==="string" && /^x[a-z0-9]{6,14}$/.test(id)).slice(0,40); r.add[s.k].forEach(id=>one(id,true)); }
+    if(own(un,s.k)===1 && s.u) r.un[s.k]=1;
+    (s.ch||[]).forEach(c=>{ if(c[3].includes(own(ch,c[0]))) r.ch[c[0]]=ch[c[0]]; });
+    (s.tx||[]).forEach(t=>{ const x=crmS(own(tx,t[0]),600); if(x) r.tx[t[0]]=x; });
+  });
+  const x=crmS(own(tx,"all"),2000); if(x) r.tx.all=x;
+  return r;
+}
+const plRows=s=>s.r.concat((Pl.D.add[s.k]||[]).map(id=>[id,"","","",1]));
+const plOk=x=>!!x && (!!x.p || x.no===1);
+const plDone=s=>plRows(s).filter(r=>plOk(Pl.D.v[r[0]])).length;
+const plTot=()=>PL_S.reduce((a,s)=>[a[0]+plDone(s), a[1]+plRows(s).length],[0,0]);
+function plSave(){ Pl.dirty=true; Pl.st=""; plStore(); }
+function plStore(){ try{ localStorage.setItem(PL_KEY, JSON.stringify({by:crmMe(), base:Pl.base, dirty:Pl.dirty, i:Pl.i, D:Pl.D})); }catch(e){} }
+function plLoad(){
+  let o=null; try{ o=JSON.parse(localStorage.getItem(PL_KEY)); }catch(e){}
+  const s=plSrv(), mine=o && o.by===crmMe();
+  Pl.i=mine && o.i>=0 && o.i<=PL_END ? Math.floor(o.i) : 0; Pl.st=""; Pl.msg="";
+  if(mine && o.dirty){ Pl.D=plClean(o.D); Pl.base=typeof o.base==="string" ? o.base : ""; Pl.dirty=true; }
+  else plFromSrv(s);
+}
+function plFromSrv(s){ Pl.D=s ? plClean(cloudObj(s.d)) : plNew(); Pl.base=s ? s.d : ""; Pl.dirty=false; plStore(); }
+const plClash=()=>{ const s=plSrv(); return Pl.dirty && s && s.d!==Pl.base ? s : null; };   /* מישהו שלח מחירון אחר מאז שהתחלנו למלא */
+const plMoney=(id,f,l)=>'<label for="'+id+'-'+f+'">'+l+'<span class="pl-m"><span>₪</span><input id="'+id+'-'+f+'" data-id="'+id+'" data-f="'+f+'" inputmode="decimal" maxlength="9" autocomplete="off" value="'+esc((Pl.D.v[id]||{})[f]||"")+'"></span></label>';
+function plRow(s,r){
+  const id=r[0], cu=r[4], x=Pl.D.v[id]||{}, u=cu ? (x.u||PL_U[0]) : s.u && Pl.D.un[s.k] && r[3]==="למ״ר" ? "ליחידה" : r[3];
+  return '<div class="pl-q'+(x.no?' off':'')+'">'
+    +(cu ? '<label for="'+id+'-n">שם המוצר או השירות<input class="pl-t" id="'+id+'-n" data-id="'+id+'" data-f="n" maxlength="80" autocomplete="off" value="'+esc(x.n||"")+'"></label><div class="pl-seg">'
+        +PL_U.map(o=>'<button type="button" data-cu="'+id+'" data-o="'+o+'" aria-pressed="'+(u===o)+'">'+o+'</button>').join("")+'</div>'
+      : '<b>'+r[1]+'</b>'+(r[2]?'<small>'+r[2]+'</small>':''))
+    +'<div class="pl-in">'+plMoney(id,"p","מחיר "+u)+(s.min && !cu && u==="למ״ר" ? plMoney(id,"m","מינימום ליחידה קטנה") : "")+'</div>'
+    +(typeof x.o==="string" ? '<label for="'+id+'-o" style="margin:10px 0 0">הערה<input class="pl-t" id="'+id+'-o" data-id="'+id+'" data-f="o" maxlength="200" autocomplete="off" value="'+esc(x.o)+'"></label>' : '')
+    +'<div class="pl-a">'+(cu ? '<button type="button" data-del="'+id+'">להסיר</button>' : '<button type="button" data-no="'+id+'">'+(x.no?"להחזיר, אנחנו כן עושים":"לא עושים את זה")+'</button>')
+    +(typeof x.o!=="string" && !x.no ? '<button type="button" data-note="'+id+'">להוסיף הערה</button>' : '')+'</div></div>';
+}
+const plTx=(k,t,h,rows,max)=>'<div class="pl-q"><label for="x-'+k+'" style="margin:0"><b style="color:var(--ink)">'+t+'</b><small>'+h+'</small><textarea id="x-'+k+'" data-tx="'+k+'" rows="'+rows+'" maxlength="'+max+'">'+esc(Pl.D.tx[k]||"")+'</textarea></label></div>';
+function plStatus(){
+  const s=plSrv(), c=plClash(), q=(b,t,w)=>'<div class="pl-q'+(w?' warn':'')+'" role="status"><b>'+b+'</b>'+(t?'<small>'+t+'</small>':'')+'</div>';
+  if(c) return '<div class="pl-q warn" role="status"><b>'+esc(c.un||"מישהו")+' שלח מחירון אחר בינתיים</b><small>מה שמילאת כאן עוד לא נשלח. איזה מהם להשאיר?</small><div class="pl-seg"><button type="button" data-cl="srv">לטעון את מה שנשלח</button><button type="button" data-cl="mine">להמשיך עם שלי</button></div></div>';
+  if(Pl.msg) return q(Pl.msg,"",1);
+  if(Pl.i!==PL_END) return "";
+  if(Pl.st==="sending") return q("שולח...","");
+  if(Pl.st==="queued" || (!Pl.dirty && !Pl.st && s && Cloud.snapPend.r)) return q("אין קליטה כרגע","המחירון שמור בטלפון ויישלח לבד כשתחזור הקליטה. לא למחוק את האפליקציה בינתיים.",1);
+  if(Pl.st==="sent") return q("המחירון נשלח, תודה!","אפשר לחזור לכאן בכל זמן, לעדכן מחיר ולשלוח שוב.");
+  if(Pl.dirty) return q("עוד לא נשלח","מה שמילאת שמור בטלפון הזה. לוחצים ״שליחה״ כדי שיגיע לצוות.");
+  return s ? q("זה המחירון שנשלח","על ידי "+esc(s.un||"")+", "+esc(new Date(cloudMs(s.ua)||Date.now()).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"}))) : "";
+}
+function plHead(){
+  const t=plTot(), e=document.getElementById("plCnt"); if(!e) return;
+  e.textContent=t[0]+" מתוך "+t[1]+" מולאו"; document.getElementById("plPr").style.width=(100*t[0]/t[1])+"%";
+}
+function viewPricelist(){ if(!Pl.D || Pl.by!==crmMe()){ plLoad(); Pl.by=crmMe(); } else { const s=plSrv(); if(!Pl.dirty && (s?s.d:"")!==Pl.base) plFromSrv(s); } return '<div id="plRoot" class="pl" dir="rtl" lang="he" data-noi18n></div>'; }
+function plDraw(){
+  const root=document.getElementById("plRoot"); if(!root) return;
+  const end=Pl.i===PL_END, s=end ? {k:"end",c:"#0b7f89",t:"סיכום ושליחה",s:"אפשר ללחוץ על נושא ולתקן"} : PL_S[Pl.i], tabs=PL_S.concat({n:"סיכום",c:"#0b7f89"});
+  const nx=root.querySelector("nav"), x0=nx ? nx.scrollLeft : 0;
+  root.style.setProperty("--c",s.c);
+  root.innerHTML='<header><div class="pl-top"><button type="button" data-out="1">יציאה</button><span id="plCnt"></span></div><h1 id="plT" tabindex="-1">'+s.t+'</h1><p>'+s.s+'</p><div class="pl-bar"><i id="plPr"></i></div></header>'
+    +'<nav aria-label="נושאים">'+tabs.map((x,i)=>'<button type="button" style="--k:'+x.c+'" data-go="'+i+'" class="'+(i<PL_END && plDone(x)===plRows(x).length?'f':'')+'"'+(i===Pl.i?' aria-current="step"':'')+'>'+x.n+'</button>').join("")+'</nav>'
+    +'<div id="plSt">'+plStatus()+'</div>'
+    +(end ? PL_S.map((x,i)=>'<button type="button" class="pl-sum" data-go="'+i+'"><span>'+x.n+'</span><b>'+plDone(x)+' מתוך '+plRows(x).length+'</b></button>').join("")+'<div style="height:16px"></div>'+plTx("all","משהו שחסר, או שחשוב שנדע?","למשל: מה הכי משפיע אצלך על המחיר",4,2000)
+      : (s.ch||[]).map(c=>'<div class="pl-q"><b>'+c[1]+'</b><div class="pl-seg">'+c[3].map(o=>'<button type="button" data-ch="'+c[0]+'" data-o="'+o+'" aria-pressed="'+(Pl.D.ch[c[0]]===o)+'">'+o+'</button>').join("")+'</div></div>').join("")
+        +(s.u ? '<div class="pl-q"><b>איך אתה מתמחר אותם?</b><div class="pl-seg">'+["לפי מ״ר","לפי יחידה"].map((o,i)=>'<button type="button" data-un="'+i+'" aria-pressed="'+((Pl.D.un[s.k]||0)===i)+'">'+o+'</button>').join("")+'</div></div>' : '')
+        +plRows(s).map(r=>plRow(s,r)).join("")+(s.tx||[]).map(t=>plTx(t[0],t[1],t[2],2,600)).join("")
+        +'<button type="button" class="pl-add" data-ad="1">להוסיף מוצר או שירות שחסר</button>')
+    +'<div class="pl-foot"><div>'+(Pl.i?'<button type="button" data-go="'+(Pl.i-1)+'">הקודם</button>':'')+(end?'<button type="button" class="go" data-send="1"'+(Pl.st==="sending"?' disabled':'')+'>שליחה</button>':'<button type="button" class="go" data-go="'+(Pl.i+1)+'">'+(Pl.i===PL_END-1?"לסיכום":"הבא")+'</button>')+'</div></div>';
+  plHead();
+  const nv=root.querySelector("nav"), cur=nv.querySelector("[aria-current]"); nv.scrollLeft=x0; const a=cur.getBoundingClientRect(), b=nv.getBoundingClientRect();
+  if(a.left<b.left || a.right>b.right) nv.scrollLeft+=(a.left+a.right-b.left-b.right)/2;
+}
+/* הענן התעדכן: אם אין כאן שינויים שלא נשלחו, מציגים את החדש; אחרת לא נוגעים במה שממלאים */
+function plRemote(){
+  if(!crmCan()){ render(); return; }
+  const s=plSrv();
+  if(!Pl.dirty && (s ? s.d : "")!==Pl.base){ plFromSrv(s); plDraw(); return; }
+  const e=document.getElementById("plSt"); if(e) e.innerHTML=plStatus();
+}
+function plGo(i){ Pl.i=i; Pl.msg=""; if(Pl.st!=="sending" && Pl.st!=="queued") Pl.st=""; plStore(); plDraw(); window.scrollTo(0,0); const h=document.getElementById("plT"); if(h) h.focus({preventScroll:true}); }
+async function plSend(){
+  if(!crmCan() || Pl.st==="sending") return;
+  const miss=PL_S[0].ch.some(c=>!Pl.D.ch[c[0]]), t=plTot();
+  if(plClash()){ window.scrollTo(0,0); return; }
+  if(!t[0]){ uiAlert("עוד לא מולא אף מחיר.","מחירון"); return; }
+  if(miss){ plGo(0); Pl.msg="לפני השליחה צריך לענות על שתי השאלות כאן"; plRemote(); return; }
+  if(t[0]<t[1] && !await uiConfirm("מולאו "+t[0]+" מתוך "+t[1]+". אפשר לשלוח עכשיו ולהשלים אחר כך.",{title:"לשלוח את המחירון?",ok:"לשלוח"})) return;
+  if(!crmCan() || Pl.st==="sending" || plClash()) return;
+  const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp(), old=Pl.base, had=Cloud.prices.has(PL_ID), d=JSON.stringify(Object.assign({ver:1},Pl.D));
+  Pl.base=d; Pl.dirty=false; Pl.st="sending"; plStore(); plDraw(); window.scrollTo(0,0);
+  const pr=M.setDoc(cloudRef("r:"+PL_ID), Object.assign({d:d, ub:u.email, un:u.name, ua:ts, deleted:false}, had ? {} : {cb:u.email, cn:u.name, ca:ts}), {merge:true});
+  const ok=()=>{ if(!Pl.dirty && Pl.base===d) Pl.st="sent"; plStore(); plRemote(); if(document.getElementById("plRoot")) plDraw(); };
+  const bad=e=>{ if(Pl.base===d) Pl.base=old; Pl.dirty=true; Pl.st=""; plStore(); if(document.getElementById("plRoot")) plDraw(); uiAlert(cloudErrText(e),"המחירון לא נשלח"); };
+  pr.then(ok,bad);
+  setTimeout(()=>{ if(Pl.st==="sending"){ Pl.st="queued"; if(document.getElementById("plRoot")) plDraw(); } },12000);
+}
+document.addEventListener("input", e=>{
+  const t=e.target; if(!t.closest || !t.closest("#plRoot")) return; const d=t.dataset;
+  if(d.tx) Pl.D.tx[d.tx]=t.value;
+  else if(d.id){ if(d.f==="p" || d.f==="m"){ const m=/^(\d{0,8})(\.\d{0,2})?/.exec(t.value.replace(/[^\d.]/g,"")), c=m ? m[0] : ""; if(c!==t.value) t.value=c; } (Pl.D.v[d.id]=Pl.D.v[d.id]||{})[d.f]=t.value; plHead(); }
+  else return;
+  plSave();
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("#plRoot button"); if(!b) return;
+  const d=b.dataset, s=PL_S[Pl.i], V=id=>Pl.D.v[id]=Pl.D.v[id]||{}; let f="";
+  if(d.out){ nav("/more"); return; } if(d.go){ plGo(+d.go); return; } if(d.send){ plSend(); return; }
+  if(d.cl){ const c=plSrv(); if(d.cl==="srv") plFromSrv(c); else { Pl.base=c ? c.d : ""; plStore(); } plDraw(); return; }
+  if(d.ch){ Pl.D.ch[d.ch]=d.o; Pl.msg=""; } else if(d.un) Pl.D.un[s.k]=+d.un; else if(d.cu) V(d.cu).u=d.o; else if(d.no){ const x=V(d.no); if(x.no) delete x.no; else x.no=1; }
+  else if(d.note){ V(d.note).o=""; f=d.note+"-o"; } else if(d.del){ Pl.D.add[s.k]=Pl.D.add[s.k].filter(x=>x!==d.del); delete Pl.D.v[d.del]; }
+  else if(d.ad){ const a=Pl.D.add[s.k]=Pl.D.add[s.k]||[]; if(a.length>=40) return; const id="x"+Date.now().toString(36); a.push(id); V(id).u=PL_U[0]; f=id+"-n"; } else return;
+  const y=window.scrollY; plSave(); plDraw(); window.scrollTo(0,y); if(f) document.getElementById(f).focus();
+});
 function viewMore(){
   const it=(ic,cls,t,s,to)=>'<div class="menu-card" onclick="nav(\''+to+'\')"><div class="mc-ic '+cls+'">'+ic+'</div><div class="grow"><div class="mc-t">'+t+'</div><div class="mc-s">'+s+'</div></div><div class="mc-arrow">‹</div></div>';
   return '<div class="topbar"><div class="grow"><h1>עוד</h1></div>'+cloudPillHTML()+trackBadgeHTML()+'</div>'
@@ -5822,6 +5999,7 @@ function viewMore(){
     +it("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity")
     +(bizCan()?it("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
     +siteCard()
+    +it("🏷️","pc1","מחירון החברה","כמה עולה כל מוצר ושירות","/pricelist")
     +it("🗂️","pc2","ארכיון","רשימת הלקוחות, מדידות והצעות מחיר","/archive")
     +it("⚙️","pc4","הגדרות","שפה, צוות, עדכונים והתנתקות","/settings");
 }
@@ -5837,7 +6015,7 @@ function viewArchive(){
 const JOB_TABS=[["day","☀️","היום"],["jobs","🧰","עבודות"],["cal","📅","יומן"],["more","☰","עוד"]];
 function jobTabs(){
   const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean), r=p[0]||"day";
-  const on=gateOpen() && crmCan() && !["p","m","prod"].includes(r) && !(r==="orders" && p[2]);
+  const on=gateOpen() && crmCan() && !["p","m","prod","pricelist"].includes(r) && !(r==="orders" && p[2]);
   let el=document.getElementById("jobTabs");
   document.body.classList.toggle("has-tabs", on);
   if(!on){ if(el) el.remove(); return; }
@@ -5920,6 +6098,7 @@ function callLink(raw){
 }
 /* נפתח ברגע שהנתונים נטענו, ולא מעל חלון פתוח. קישור ישן מ-10 דקות נזרק */
 function callOpen(){
+  if(Pl.want && Cloud.ready){ const w=Pl.want; Pl.want=0; if(crmCan() && Date.now()-w<600000 && !Crm.callIn && !document.querySelector(".modal-overlay")){ nav("/pricelist"); return; } }
   const c=Crm.callIn; if(!c) return;
   if(Date.now()-c.t>600000 || (Cloud.ready && !crmCan())){ Crm.callIn=null; return; }
   if(!crmCan() || (Crm.ready&7)!==7 || document.querySelector(".modal-overlay")) return;
