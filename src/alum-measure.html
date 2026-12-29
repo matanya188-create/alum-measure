@@ -5955,7 +5955,7 @@ async function plSend(){
   const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp(), old=Pl.base, had=Cloud.prices.has(PL_ID), d=JSON.stringify(Object.assign({ver:1},Pl.D));
   Pl.base=d; Pl.dirty=false; Pl.st="sending"; plStore(); plDraw(); window.scrollTo(0,0);
   const pr=M.setDoc(cloudRef("r:"+PL_ID), Object.assign({d:d, ub:u.email, un:u.name, ua:ts, deleted:false}, had ? {} : {cb:u.email, cn:u.name, ca:ts}), {merge:true});
-  const ok=()=>{ if(!Pl.dirty && Pl.base===d) Pl.st="sent"; cloudLogOnce("עדכן את המחירון","",""); plStore(); plRemote(); if(document.getElementById("plRoot")) plDraw(); };
+  const ok=()=>{ if(!Pl.dirty && Pl.base===d) Pl.st="sent"; plStore(); plRemote(); if(document.getElementById("plRoot")) plDraw(); };
   const bad=e=>{ if(Pl.base===d) Pl.base=old; Pl.dirty=true; Pl.st=""; plStore(); if(document.getElementById("plRoot")) plDraw(); uiAlert(cloudErrText(e),"המחירון לא נשלח"); };
   pr.then(ok,bad);
   setTimeout(()=>{ if(Pl.st==="sending"){ Pl.st="queued"; if(document.getElementById("plRoot")) plDraw(); } },12000);
