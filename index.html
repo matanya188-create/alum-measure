@@ -633,6 +633,23 @@ body:has(#plRoot) .cloud-toast{bottom:calc(96px + env(safe-area-inset-bottom,0px
 .has-tabs .ord-dirty{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .has-tabs .cloud-toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .job-loose{display:flex;align-items:center;gap:8px}.job-loose .job-row{flex:1;min-width:0}.job-loose .btn{flex:none}
+.sh-btns{display:flex;gap:8px;flex-wrap:wrap}
+.sh-btns .btn{flex:1;min-width:120px;min-height:46px}
+.sh-msg{margin-top:10px}
+.sh-sg{font-weight:800;font-size:.9rem;margin:14px 0 6px}
+.sh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.sh-modal .sh-btns{margin-top:12px}
+.sh-p{position:relative;display:block;min-width:0;padding:0;text-align:start;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.sh-p img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--pen-soft)}
+.sh-p span{display:block;font-size:.78rem;color:var(--ink2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-p i{position:absolute;top:5px;inset-inline-start:5px;font-style:normal;font-size:.8rem;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 5px}
+.sh-hv{z-index:100}
+.sh-view img{border-radius:12px;margin:26px 0 8px}
+.sh-cap{display:flex;gap:8px;margin-top:12px;align-items:center}.sh-cap input{flex:1;min-width:0}.sh-cap .btn{flex:none}
+.sh-txt{margin-top:10px;overflow-wrap:anywhere}
+.sh-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}.sh-nav:empty{margin:8px 0 0}
+.sh-row{padding:0 54px 12px 2px}
+.sh-pb{margin:0 0 12px}
 .job-row{display:flex;gap:12px;align-items:center;width:100%;padding:12px 2px;border-top:1px solid var(--line,#e3e7ee);text-align:start}
 .job-row:first-child{border-top:0}
 .job-row b,.job-row small{display:block;overflow-wrap:anywhere}
@@ -673,7 +690,7 @@ const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
 try{ localStorage.removeItem("alum_sim_v1" + SFX); }catch(e){}   /* שארית ממסך ההדמיה שהוסר (עבר לאתר) */
-const APP_VERSION = 119; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 120; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1479,6 +1496,7 @@ function renderRoute(){
   if(parts[0]!=="orders" && !crmRoute(parts[0])) ordStop();
   if(!gateOpen() || !crmCan()) crmStop(); else if(!((parts[0]==="clients" || parts[0]==="job") && parts[1])) crmNotesStop();
   if(parts[0]!=="team") cloudTeamStop();
+  shRoute(gateOpen() ? parts : []);
   if(parts[0]!=="cal" && parts[0]!=="tasks") calStop();
   if(!gateOpen()){   /* בלי התחברות לצוות — רק מסך הכניסה, מכל כתובת */
     if(parts.length){ try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){} }
@@ -1686,6 +1704,7 @@ function viewProject(p){
   +'<div class="grow"><h1>'+esc(pname(p))+'</h1><div class="sub">'+(isQuote?"מדידת הצעה · ":"")+'<span class="num">'+p.items.length+'</span> פריטים'+(Cloud.ready?' · <span class="cloud-pill-txt">'+esc(cloudPillText())+'</span>':'')+'</div>'+cloudByline(cloudLatest(p))+'</div>'
   +((isQuote ? !canPrice() : !canExport())?'':actionBtn)+'</div>'
   +msCard(p)
+  +shProjBtn(p)
   +cloudReviewCard(p)
   +(isQuote?'':cloudProdStatus(p))
   +navCard(p)
@@ -2546,7 +2565,7 @@ function gateOpen(){
    לא נוגע בענן — רץ רק כשהסנכרון עצור, ולא עובר דרך save(), כדי ששום מחיקה לא תעלה לצוות. */
 function localDrop(){
   if(Cloud.ready) return;
-  Pl.D=null; Pl.dirty=false;
+  Pl.D=null; Pl.dirty=false; shClose(true); shStop();
   [LS_KEY, DRAFT_KEY, CAL_KEY, PL_KEY, "alum_cal_v1", "alum_biz_v1"].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
   calTokForget(); Cal.month=""; Cal.docs=new Map(); Cal.g=[]; Cal.at=0; Cal.people=null;
   DB=load(); draft=null; draftPid=null; draftIid=null;
@@ -2909,7 +2928,7 @@ function cloudStart(){
   L(M.doc(Cloud.db,"teams",TEAM_ID,"members",Cloud.user.email), s=>cloudSnapMe(s));
   calListen();
 }
-function cloudStop(){ Cloud.unsubs.forEach(f=>{ try{ f(); }catch(e){} }); Cloud.unsubs=[]; cloudProdPhotosStop(); }
+function cloudStop(){ Cloud.unsubs.forEach(f=>{ try{ f(); }catch(e){} }); Cloud.unsubs=[]; cloudProdPhotosStop(); shClose(true); shStop(); }
 
 function cloudSnap(kind, s){
   const map = kind==="p" ? Cloud.projects : kind==="i" ? Cloud.items : Cloud.prices;
@@ -3129,6 +3148,7 @@ function cloudPurge(){
   Cloud.projects.forEach((d,id)=>{
     if(!old(d)) return;
     Cloud.items.forEach((di,iid)=>{ if(di.pid===id) M.deleteDoc(cloudRef("i:"+iid)).catch(()=>{}); });
+    shWipe(shBox("projects", id));
     M.deleteDoc(cloudRef("p:"+id)).catch(()=>{});
   });
   Cloud.items.forEach((d,id)=>{ if(old(d)) M.deleteDoc(cloudRef("i:"+id)).catch(()=>{}); });
@@ -4087,7 +4107,7 @@ function calDocOk(id, d){
   return {id:id, own:str(d.own,100), ownName:str(d.ownName,60), gid:str(d.gid,1000), title:str(d.title,300), loc:str(d.loc,200), all:d.all===true,
     s:s, e:isNaN(e)?s:Math.max(e,s), priv:d.priv===true, done:d.done===true, doneBy:str(d.doneBy,100), doneByName:str(d.doneByName,60),
     asg:Array.isArray(d.asg) ? d.asg.filter(x=>typeof x==="string").slice(0,20) : [], gdirty:d.gdirty===true, del:d.del===true, ua:cloudMs(d.ua),
-    pid:cloudIdOk(d.pid) ? d.pid : "", exp:(typeof d.exp==="number" && d.exp>0 && d.exp<=500) ? Math.round(d.exp) : 0};
+    pid:cloudIdOk(d.pid) ? d.pid : "", jid:cloudIdOk(d.jid) ? d.jid : "", jst:SH_SG[d.jst] ? d.jst : "", exp:(typeof d.exp==="number" && d.exp>0 && d.exp<=500) ? Math.round(d.exp) : 0};
 }
 function calListen(){   /* נקרא מ-cloudStart — מאזין לפי התפקיד */
   const M=Cloud.m, me=Cloud.user && Cloud.user.email;
@@ -4375,6 +4395,7 @@ function calRow(x, tasks){
     +(x.busy?'<div class="cal-et">🔒 <span>תפוס</span></div>':'<div class="cal-et" data-tr>'+esc(x.title||"(ללא שם)")+'</div>')
     +(x.loc||from?'<div class="cal-el">'+(x.loc?'📍 <span data-tr>'+esc(x.loc)+'</span>':'')+(x.loc&&from?' · ':'')+from+'</div>':'')
     +(tasks && x.pid && proj(x.pid) ? calMeasureBtn(x) : '')
+    +(tasks && !x.busy && shCan() ? '<button type="button" class="cal-msbtn sh-tb" data-id="'+esc(x.id)+'" onclick="event.stopPropagation();shTask(this.dataset.id)">📷 <span>תמונות</span></button>' : '')
     +(tasks && x.loc?'<a class="cal-waze" href="'+esc(wazeUrl(x.loc))+'" target="_blank" rel="noopener noreferrer">🚗 נווט ב-Waze</a>':'')
     +(tags.length?'<div class="cal-tags">'+tags.join("")+'</div>':'')
     +'</div></div>';
@@ -4404,6 +4425,7 @@ async function calToggle(id){
     ? await uiConfirm("לבטל את הסימון \"בוצע\"? המשימה תחזור להיות פתוחה, גם ביומן Google.",{title:"ביטול סימון",ok:"בטל סימון",cancel:"השאר בוצע",safe:true})
     : await uiConfirm(x.title||"",{title:"האם המשימה בוצעה?",ok:"כן",cancel:"לא"});
   if(!ok) return;
+  if(worker && !x.done && !(await shRemind(shTaskBox(x)))){ shTask(id); return; }
   try{ await calSetDone(id, !x.done); }catch(e){ uiAlert(calErrText(e),"יומן עבודה"); }
 }
 async function calSetDone(id, want){
@@ -4436,6 +4458,7 @@ function calOpen(id){
     +(x.loc?'<div class="muted">📍 <span data-tr>'+esc(x.loc)+'</span></div><a class="cal-waze" href="'+esc(wazeUrl(x.loc))+'" target="_blank" rel="noopener noreferrer">🚗 נווט ב-Waze</a>':'')
     +(x.pid && proj(x.pid) ? '<button type="button" class="btn small" style="margin-top:8px" data-pid="'+esc(x.pid)+'" onclick="document.querySelectorAll(\'.modal-overlay\').forEach(o=>o.remove());nav(\'/p/\'+this.dataset.pid)">📂 <span>פתח את פרויקט המדידה</span></button>' : '')
     +(crmCan() && jobByCal(x.id) ? '<button type="button" class="btn small" style="margin-top:8px" data-jid="'+esc(jobByCal(x.id).id)+'" onclick="document.querySelectorAll(\'.modal-overlay\').forEach(o=>o.remove());Crm.jback=\'/cal\';nav(\'/job/\'+this.dataset.jid)">🧰 <span>לעבודה</span></button>' : '')
+    +(!x.priv && shCan() ? '<button type="button" class="btn small" style="margin-top:8px" data-id="'+esc(x.id)+'" onclick="shTask(this.dataset.id)">📷 <span>תמונות מהשטח</span></button>' : '')
     +(x.priv?'<div class="muted" style="margin-top:10px">אירוע פרטי — אי אפשר לשייך אותו לעובד.</div>'
       :'<label>שייך לעובדים</label><div id="cfW">'+calAsgHTML(x.asg)+'</div><div class="hint">העובד יראה את המשימה אצלו ויוכל לסמן שבוצעה.</div>')
     +'<div class="btns">'+(x.priv?'':'<button class="btn primary" data-m="ok">שמור</button>')+'<button class="btn" data-m="cancel">סגור</button></div></div>';
@@ -4564,6 +4587,7 @@ function msRender(){
       +(it.notes?' · <span data-tr>'+esc(it.notes)+'</span>':'')+'</div></div>'
       +(it.photo?'<img class="ms-th" src="'+esc(it.photo)+'" alt="">':'')+'</div>').join("")+'</div>';
   }
+  h+=shProjBtn(p);
   const no = MS.iid ? p.items.findIndex(x=>x.id===MS.iid)+1 : n+1;
   h+='<div class="card ms-form"><div class="rowline"><b class="grow">'+(MS.iid?'<span>עריכת פתח</span> '+no:'<span>פתח</span> '+no)+'</b>'
     +(MS.iid?'<button class="btn small" onclick="msCancelEdit()">ביטול עריכה</button>':'')+'</div>'
@@ -4661,8 +4685,10 @@ async function msFinish(){
   if(String(f.width||"").trim() || String(f.height||"").trim()){ uiAlert("יש פתח שעוד לא נשמר. שומרים אותו, או מוחקים את המידות שבטופס.","סיום מדידה"); return; }
   if(!n){ uiAlert("עוד לא נמדד אף פתח.","סיום מדידה"); return; }
   const ok=await uiConfirm(n===1?"לסיים את המדידה? נמדד פתח אחד.":"לסיים את המדידה? נמדדו "+n+" פתחים.",{title:"סיום מדידה",ok:"כן, סיימתי",cancel:"עוד לא"});
-  const q=proj(MS.pid);   /* נקרא מחדש אחרי החלון (ראו msSave) */
+  let q=proj(MS.pid);   /* נקרא מחדש אחרי החלון (ראו msSave) */
   if(!ok || !q) return;
+  if(!q.items.some(i=>i.photo) && !(await shRemind(shBox("projects", q.id)))){ shProj(q.id); return; }
+  q=proj(q.id); if(!q) return;   /* גם אחרי התזכורת: הנתונים מהענן יכלו להתחלף בזמן שהיא פתוחה */
   q.ms=Object.assign({}, msOf(q)||{}, {done:true, doneBy:me, doneByName:nm, doneAt:Date.now()});
   save();
   const t=q.ms.task && Cal.docs.get(q.ms.task);
@@ -4791,6 +4817,7 @@ async function sbClean(){
   try{
     const pr=await M.getDocs(cloudCol("production"));
     for(const d of pr.docs){ const ph=await M.getDocs(M.collection(Cloud.db,"teams",TEAM_ID,"production",d.id,"photos")); for(const x of ph.docs) await M.deleteDoc(x.ref); }
+    for(const [c,k] of [["cal","cal"],["projects","projects"],["jobs","jobs"],["orders","jobs"]]) for(const d of (await M.getDocs(cloudCol(c))).docs) await shWipe(shBox(k, d.id));
     for(const c of ["projects","items","prices","cal","production","activity","locs","trackpts","consents","orders","track","trackidx","clients","cnotes","todos","jobs"]){
       const s=await M.getDocs(cloudCol(c));
       for(let i=0;i<s.docs.length;i+=400){ const b=M.writeBatch(Cloud.db); s.docs.slice(i,i+400).forEach(d=>b.delete(d.ref)); await b.commit(); }
@@ -5510,7 +5537,7 @@ function crmCardHTML(id){
         +(c.addr?'<a class="btn small" target="_blank" rel="noopener noreferrer" href="'+esc(wazeUrl(c.addr))+'">🚗 ניווט</a>':'')+'</div>'
       +'<div class="crm-stages">'+CRM_STAGES.map((s,i)=>'<i'+(i<=st?' class="on"':'')+'></i>').join("")+'</div>'
       +'<div class="muted" style="margin-top:6px">שלב: <b>'+CRM_STAGES[st]+'</b> · '+(st+1)+' מתוך '+CRM_STAGES.length+'</div></div>'
-    +'<div class="crm-sec">עבודות</div><div class="card" onclick="Crm.jback=\'/clients/'+id+'\'">'+crmJerr()+jobList().filter(j=>j.cid===id).sort((a,b)=>jobClosed(a)-jobClosed(b) || cloudMs(b.ca)-cloudMs(a.ca)).map(j=>jobRow(jobEff(j))).join("")
+    +'<div class="crm-sec">עבודות</div><div class="card" onclick="Crm.jback=\'/clients/'+id+'\'">'+crmJerr()+jobList().filter(j=>j.cid===id).sort((a,b)=>jobClosed(a)-jobClosed(b) || cloudMs(b.ca)-cloudMs(a.ca)).map(j=>jobRow(jobEff(j))+'<div class="sh-row"><button type="button" class="btn small" data-id="'+j.id+'" onclick="shJob(this.dataset.id)">📷 תמונות מהשטח</button></div>').join("")
       +'<div class="crm-acts"><button class="btn small" onclick="jobCall(\''+id+'\')">＋ עבודה חדשה</button></div></div>'
     +'<div class="crm-sec">משימות</div><div class="card">'
       +(tds.length ? tds.map(t=>crmTodoRow(t,false)).join("") : '<div class="muted">אין משימות ללקוח הזה.</div>')
@@ -5649,6 +5676,174 @@ function crmNewOrder(id){
   const set=(k,v)=>{ const e=document.getElementById(k); if(e) e.value=v; };
   set("ofName", c.name); set("ofPhone", c.phone?cloudPhoneShow(c.phone):""); set("ofAddr", c.addr);
 }
+
+/* ================= תמונות מהשטח =================
+   אצל מי שבשטח: בכל משימה ביומן ובמסך המדידה. אצל מנהל: בכל עבודה, ומכרטיס הלקוח. הלקוח לא רואה אותן.
+   teams/{T}/{cal|jobs|projects}/{id}/shots/{sid}   {th: תמונה קטנה, cap, sg, cb, cn, ca, ct}
+   teams/{T}/{cal|jobs|projects}/{id}/shotimg/{sid} {ph: התמונה, cb} — נטען רק כשפותחים תמונה
+   למה תחת המשימה: כך השרת בודק לפי הכתובת שהעובד משויך אליה. משימת מדידה (cal.pid) נשמרת תחת הפרויקט, כמו המידות.
+   cal.jid / cal.jst = העבודה והשלב שהמשימה שייכת אליהם; כך העבודה מוצאת גם את התמונות של ביקורים קודמים. */
+const SH_SG={measure:"מדידה", visit:"ביקור", visit2:"ביקור שני", install:"התקנה", other:"כללי"};
+const SH_MAX=400000, SH_TH=50000;
+const Sh={key:"", box:new Map(), pics:new Map(), to:null, ov:null, hash:"", up:0, view:""};
+const shCol = (b, n) => Cloud.m.collection(Cloud.db,"teams",TEAM_ID,b.c,b.id,n||"shots");
+const shBox = (c, id, sg) => ({c:c, id:id, sg:sg||"other"});
+const shCan = () => Cloud.ready && !!Cloud.user && !isMaker();
+function shOk(b, id, x, meta){
+  if(!cloudIdOk(id) || !x || !cloudImgOk(x.th)) return null;
+  return {id:id, b:b, th:x.th, cap:typeof x.cap==="string"?x.cap.slice(0,200):"", sg:SH_SG[x.sg]?x.sg:"other", cb:x.cb||"", cn:typeof x.cn==="string"?x.cn.slice(0,100):"",
+    ct:+x.ct>0?+x.ct:cloudMs(x.ca), wait:!!(meta && meta.hasPendingWrites)};
+}
+/* key = מה מוצג עכשיו; to = לאן תמונה חדשה נשמרת. אותו key ⇒ המאזינים נשארים */
+function shUse(key, boxes, to){
+  Sh.to=to;
+  if(Sh.key!==key){ shStop(); Sh.key=key; Sh.to=to; }
+  boxes.forEach(shListen);
+}
+function shListen(b){
+  const k=b.c+"/"+b.id; if(Sh.box.has(k) || !shCan() || !cloudIdOk(b.id)) return;
+  const st={b:b, ready:false, err:"", un:null}; Sh.box.set(k, st);
+  st.un=Cloud.m.onSnapshot(shCol(b), {includeMetadataChanges:true}, s=>{
+    if(Sh.box.get(k)!==st) return;
+    s.docChanges({includeMetadataChanges:true}).forEach(ch=>{ const pk=k+"/"+ch.doc.id, o=ch.type==="removed" ? null : shOk(b, ch.doc.id, ch.doc.data({serverTimestamps:"estimate"}), ch.doc.metadata);
+      if(o) Sh.pics.set(pk,o); else Sh.pics.delete(pk); });
+    st.ready=true; st.err=""; shDraw();
+  }, e=>{ if(Sh.box.get(k)!==st) return; st.ready=true; st.err=(e&&e.code)||"err"; shDraw(); });
+}
+function shStop(){ Sh.box.forEach(s=>{ if(s.un) try{ s.un(); }catch(e){} }); Sh.box.clear(); Sh.pics.clear(); Sh.key=""; Sh.to=null; }
+/* בכל מעבר מסך: חלון התמונות נסגר, והמאזינים של עבודה נעצרים כשיוצאים ממנה */
+function shRoute(parts){
+  if(Sh.ov && Sh.hash!==location.hash) shClose();
+  if(!Sh.ov && Sh.key && !(parts[0]==="job" && Sh.key==="job:"+parts[1])) shStop();
+}
+/* ---- מאיפה ולאן ---- */
+const shTaskBox = x => x.pid && proj(x.pid) ? shBox("projects", x.pid, "measure") : shBox("cal", x.id, SH_SG[x.jst] ? x.jst : "other");
+function shJobStage(e){
+  if(JOB_VISIT.includes(e.st)) return e.st==="visit" && e.k==="proj" ? "measure" : e.st;
+  if(e.st==="part") return "visit";
+  if(e.st==="quote" || e.st==="wait") return "measure";
+  return e.st==="pay" || e.st==="done" ? (e.k==="proj" ? "install" : e.part ? "visit2" : "visit") : "other";
+}
+function shJobUse(j){
+  const key="job:"+j.id, boxes=[shBox("jobs", j.id, shJobStage(jobEff(j)))];
+  if(j.cal) boxes.push(shBox("cal", j.cal));
+  if(j.pid) boxes.push(shBox("projects", j.pid, "measure"));
+  const fresh=Sh.key!==key; shUse(key, boxes, boxes[0]);
+  if(fresh && calBoss()){   /* המשימות הקודמות של אותה עבודה */
+    Cloud.m.getDocs(Cloud.m.query(calCol(), Cloud.m.where("jid","==",j.id))).then(s=>{ if(Sh.key===key) s.forEach(d=>shListen(shBox("cal", d.id))); }).catch(()=>{});
+  }
+}
+/* ---- תצוגה ---- */
+function shList(){ const o=Object.keys(SH_SG); return Array.from(Sh.pics.values()).sort((a,b)=>o.indexOf(a.sg)-o.indexOf(b.sg) || a.ct-b.ct || a.id.localeCompare(b.id)); }
+const shWhen = t => { const d=new Date(t); return d.getDate()+"."+(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)+" "+calHM(t); };
+function shHTML(){
+  const st=Array.from(Sh.box.values()), a=shList(), err=st.find(s=>s.err), wait=a.filter(p=>p.wait).length; let sg="", h="";
+  a.forEach(p=>{ if(p.sg!==sg){ if(sg) h+='</div>'; sg=p.sg; h+='<div class="sh-sg">'+SH_SG[sg]+'</div><div class="sh-grid">'; }
+    h+='<button type="button" class="sh-p" data-k="'+esc(p.b.c+"/"+p.b.id+"/"+p.id)+'" onclick="shView(this.dataset.k)" aria-label="הגדלת התמונה"><img src="'+esc(p.th)+'" alt="">'+(p.wait?'<i>⏳</i>':'')+(p.cap?'<span data-tr>'+esc(p.cap)+'</span>':'')+'</button>'; });
+  if(sg) h+='</div>';
+  return '<div class="sh-btns"><button type="button" class="btn small primary" onclick="shPick(true)">📷 <span>צילום</span></button><button type="button" class="btn small" onclick="shPick(false)">🖼️ <span>מהגלריה</span></button></div>'
+    +(Sh.up?'<div class="muted sh-msg">התמונות נשמרות…</div>':'')
+    +(wait?'<div class="muted sh-msg">⏳ <span>מחכה לקליטה. יעלה לבד, גם אם ממשיכים לעבוד.</span></div>':'')
+    +(err?'<div class="muted sh-msg">'+(err.err==="permission-denied"?'אין גישה לתמונות של המשימה הזו.':'התמונות לא נטענו. בודקים את החיבור לאינטרנט ומנסים שוב.')+'</div>':'')
+    +(h || (st.every(s=>s.ready) ? (err?'':'<div class="muted sh-msg">עדיין אין תמונות.</div>') : '<div class="muted sh-msg">טוען…</div>'));
+}
+function shDraw(){ document.querySelectorAll(".sh-box").forEach(el=>{ el.innerHTML=shHTML(); }); }
+/* חלון התמונות: ממשימה, ממסך מדידה, מפרויקט ומכרטיס הלקוח */
+function shSheet(sub){
+  shClose(true); Sh.hash=location.hash;
+  const ov=Sh.ov=document.createElement("div"); ov.className="modal-overlay";
+  ov.innerHTML='<div class="modal cal-form sh-modal" role="dialog" aria-modal="true" aria-label="תמונות מהשטח"><h3>תמונות מהשטח</h3>'+(sub?'<div class="muted" data-tr>'+esc(sub)+'</div>':'')+'<div class="sh-box">'+shHTML()+'</div><div class="btns"><button type="button" class="btn" data-m="cancel">סגור</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('[data-m="cancel"]').onclick=()=>shClose();
+  ov.addEventListener("click",e=>{ if(e.target===ov) shClose(); });
+}
+function shClose(keep){ if(!Sh.ov) return; Sh.ov.remove(); Sh.ov=null; if(!keep){ shStop(); if(crmRoute(location.hash.replace(/^#\/?/,"").split("/")[0]||"day")) crmViews(); } }
+function shTask(id){ const x=Cal.docs.get(id); if(!x || x.priv || !shCan()) return; const b=shTaskBox(x); document.querySelectorAll(".modal-overlay").forEach(o=>o.remove()); shUse("t:"+id,[b],b); shSheet(x.title); }
+function shProj(id){ const p=proj(id); if(!p || !shCan()) return; const b=shBox("projects", id, "measure"); shUse("p:"+id,[b],b); shSheet(pname(p)); }
+function shJob(id){ const j=jobGet(id); if(!j || !crmCan() || !shCan()) return; shJobUse(j); const e=jobEff(j); shSheet([e.name,e.what].filter(Boolean).join(" · ")); }
+const shProjBtn = p => shCan() && !p._prod ? '<button type="button" class="btn wide sh-pb" data-pid="'+esc(p.id)+'" onclick="shProj(this.dataset.pid)">📷 <span>תמונות מהשטח</span></button>' : '';
+
+/* ---- צילום והוספה ---- */
+function shPick(cam){
+  if(!Sh.to || !shCan()) return;
+  const to=Sh.to, old=document.getElementById("shInp"); if(old) old.remove();   /* היעד נקבע ברגע הלחיצה: מעבר מסך באמצע לא מעביר את התמונה למקום אחר */
+  const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.id="shInp"; i.hidden=true;
+  if(cam) i.setAttribute("capture","environment"); else i.multiple=true;
+  i.onchange=()=>{ const f=Array.from(i.files||[]); i.remove(); if(f.length) shAdd(to, f); };
+  document.body.appendChild(i); i.click();
+}
+/* הקטנה בטלפון. הציור מחדש גם מסיר מהתמונה את נתוני המיקום שהמצלמה שמרה */
+function shShrink(file){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file), img=new Image();
+    img.onerror=()=>{ URL.revokeObjectURL(u); rej({code:"sh/type"}); };
+    img.onload=()=>{
+      const draw=(max,q)=>{ const sc=Math.min(1, max/Math.max(img.width,img.height)), cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
+        const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height); return cv.toDataURL("image/jpeg",q); };
+      let ph=""; for(const [m,q] of [[1600,.78],[1600,.66],[1400,.62],[1200,.58],[1000,.5],[700,.45]]){ ph=draw(m,q); if(ph.length<=SH_MAX) break; }
+      let th=draw(260,.6); if(th.length>SH_TH) th=draw(160,.5);
+      URL.revokeObjectURL(u);
+      if(!cloudImgOk(ph) || !cloudImgOk(th) || ph.length>850000) rej({code:"sh/type"}); else res({ph:ph, th:th});
+    };
+    img.src=u;
+  });
+}
+async function shAdd(to, files){
+  const M=Cloud.m, u=Cloud.user; let bad=0, late=0, err=null, n=0;
+  if(files.length>20){ uiAlert("אפשר להוסיף עד 20 תמונות בבת אחת.","תמונות מהשטח"); return; }
+  Sh.up++; shDraw();
+  try{
+    for(const f of files){
+      let im; try{ im=await shShrink(f); }catch(e){ bad++; continue; }
+      if(!shCan() || Cloud.user!==u) break;   /* התנתק באמצע */
+      const id=uid(), b=M.writeBatch(Cloud.db);
+      b.set(M.doc(shCol(to),id), {th:im.th, cap:"", sg:to.sg, cb:u.email, cn:String(u.name||"").slice(0,100), ca:M.serverTimestamp(), ct:Date.now()+n});
+      b.set(M.doc(shCol(to,"shotimg"),id), {ph:im.ph, cb:u.email});
+      const pr=b.commit(); pr.catch(()=>{});
+      try{ await cloudTimeout(pr, navigator.onLine && !late ? 15000 : 300); }catch(e){ if(e && e.code==="deadline-exceeded") late++; else { err=e; break; } }
+      n++;
+    }
+  }finally{ Sh.up--; shDraw(); }
+  if(err) uiAlert(cloudErrText(err),"תמונות מהשטח");
+  else if(bad) uiAlert(bad===1?"תמונה אחת לא נוספה: הטלפון לא הצליח לפתוח אותה.":bad+" תמונות לא נוספו: הטלפון לא הצליח לפתוח אותן.","תמונות מהשטח");
+  else if(late) cloudToast("נשמר בטלפון. יעלה כשתהיה קליטה.");
+  else if(n) cloudToast(n===1?"התמונה נוספה ✓":n+" תמונות נוספו ✓");
+}
+/* ---- תמונה בגדול: הערה, מחיקה, הקודמת והבאה ---- */
+function shView(k){
+  const p=Sh.pics.get(k); if(!p) return;
+  const old=document.querySelector(".hview"); if(old) old.remove();
+  const a=shList(), kk=x=>x.b.c+"/"+x.b.id+"/"+x.id, i=a.findIndex(x=>kk(x)===k), mine=p.cb===Cloud.user.email || cloudIsBoss(), M=Cloud.m;
+  const ov=document.createElement("div"); ov.className="hview sh-hv no-print"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","תמונה מהשטח");
+  ov.innerHTML='<div class="hview-card sh-view"><button type="button" class="hview-x" aria-label="סגירה">✕</button><img alt="תמונה מהשטח"><div class="muted sh-ld">טוען…</div>'
+    +'<div class="muted"><b>'+SH_SG[p.sg]+'</b> · <span data-noi18n>'+esc(p.cn||cloudWho(p.cb))+'</span> · <span class="num" data-noi18n>'+esc(shWhen(p.ct))+'</span></div>'
+    +(mine ? '<div class="sh-cap"><input id="shCap" maxlength="200" autocomplete="off" aria-label="הערה לתמונה" placeholder="הערה, למשל: סדק בפינה" value="'+esc(p.cap)+'"><button type="button" class="btn small" data-a="cap">שמור</button></div>' : p.cap ? '<div class="sh-txt" data-tr>'+esc(p.cap)+'</div>' : '')
+    +'<div class="sh-nav">'+(a.length>1?'<button type="button" class="btn small" data-a="prev">→ <span>הקודמת</span></button><span class="num" data-noi18n>'+(i+1)+'/'+a.length+'</span><button type="button" class="btn small" data-a="next"><span>הבאה</span> ←</button>':'')+'</div>'
+    +(mine?'<button type="button" class="btn danger small" data-a="del">מחיקת התמונה</button>':'')+'</div>';
+  const img=ov.querySelector("img"), ld=ov.querySelector(".sh-ld"); img.src=p.th;
+  document.body.appendChild(ov);
+  const ref=n=>M.doc(shCol(p.b,n),p.id);
+  M.getDoc(ref("shotimg")).then(d=>{ const x=d.exists() && d.data(); if(x && cloudImgOk(x.ph)){ img.src=x.ph; ld.remove(); } else ld.textContent="התמונה המלאה לא נטענה."; }).catch(()=>{ ld.textContent="אין קליטה. מוצגת התמונה הקטנה."; });
+  const close=()=>{ document.removeEventListener("keydown",key); ov.remove(); }, key=e=>{ if(!ov.isConnected) document.removeEventListener("keydown",key); else if(e.key==="Escape") close(); };
+  document.addEventListener("keydown",key);
+  ov.addEventListener("click", async e=>{
+    if(e.target===ov || e.target.closest(".hview-x")){ close(); return; }
+    const t=e.target.closest("[data-a]"), act=t && t.dataset.a; if(!act) return;
+    if(act==="prev" || act==="next"){ const n=a[(i+(act==="next"?1:a.length-1))%a.length]; close(); if(Sh.pics.has(kk(n))) shView(kk(n)); return; }
+    if(act==="cap"){ t.disabled=true; try{ await crmSend(M.updateDoc(ref("shots"), {cap:ov.querySelector("#shCap").value.trim().slice(0,200)})); cloudToast("נשמר ✓"); close(); }catch(x){ t.disabled=false; uiAlert(cloudErrText(x),"תמונות מהשטח"); } return; }
+    if(!(await uiConfirm("למחוק את התמונה? אי אפשר לשחזר אותה.",{title:"מחיקת תמונה",ok:"מחיקה",danger:true}))) return;
+    const b=M.writeBatch(Cloud.db); b.delete(ref("shots")); b.delete(ref("shotimg"));
+    try{ await crmSend(b.commit()); close(); cloudToast("התמונה נמחקה"); }catch(x){ uiAlert(cloudErrText(x),"תמונות מהשטח"); }
+  });
+}
+/* עובד שמסיים בלי אף תמונה: תזכורת שאפשר לדלג עליה. בלי תשובה מהשרת — לא מעכבים אותו */
+async function shRemind(b){
+  if(!calWorker() || !cloudIdOk(b.id)) return true;
+  let none=false; try{ const s=await cloudTimeout(Cloud.m.getDocs(Cloud.m.query(shCol(b), Cloud.m.limit(1))), 3000); none=s.empty && !s.metadata.fromCache; }catch(e){}
+  return !none || !(await uiConfirm("עדיין לא צורפו תמונות מהשטח.",{title:"לצרף תמונות?",ok:"📷 לצרף תמונות",cancel:"לסיים בלי תמונות"}));
+}
+/* מחיקת כל התמונות של פרויקט שנמחק סופית (מנהל) */
+function shWipe(b){ return Promise.all(["shots","shotimg"].map(n=>Cloud.m.getDocs(shCol(b,n)).then(s=>Promise.all(s.docs.map(d=>Cloud.m.deleteDoc(d.ref)))))).catch(()=>{}); }
 
 /* ================= עבודות: כל לקוח שהתקשר = עבודה אחת עם ״צעד הבא״ אחד =================
    teams/{TEAM}/jobs/{id} {k:"fix"|"proj", st, name, phone, addr, what, cid, due, vs, who, cal, pid, oid, part, price, paid, why, del, cb, ca, ub, un, ua}
@@ -5840,6 +6035,7 @@ function jobHTML(id){
       +'<button type="button" class="btn small" onclick="jobAct(\''+id+'\',\'edit\')">✎ עריכה</button></div></div>'
     +(e.price||e.paid ? '<div class="card"><b>כסף</b><div class="muted">'+(e.price?'מחיר <span class="num">'+jobNis(e.price)+'</span> · ':'')+'שולם <span class="num">'+jobNis(e.paid)+'</span>'+(e.price?' · נשאר <span class="num">'+jobNis(Math.max(0,e.price-e.paid))+'</span>':'')+'</div></div>' : '')
     +(links.length ? '<div class="crm-sec">מחובר לעבודה</div><div class="card">'+links.join("")+'</div>' : '')
+    +'<div class="crm-sec">תמונות מהשטח</div><div class="card sh-box">'+(shJobUse(j),shHTML())+'</div>'
     +'<div class="crm-sec">מה קרה עד עכשיו</div><div class="card">'+crmAddRow("crmNewNote","שורה על שיחה עם הלקוח…","jobNote('"+id+"')","שמירה")
       +(!Crm.nReady ? '<div class="muted" style="margin-top:10px">טוען…</div>' : notes.length ? notes.map(x=>'<div class="crm-note"><div data-noi18n>'+esc(x.text)+'</div>'
           +'<div class="w"><span class="num" data-noi18n>'+ordDay(cloudMs(x.ca)||Date.now())+'</span> · <span data-noi18n>'+esc(x.cn||cloudWho(x.cb))+'</span>'
@@ -6037,6 +6233,8 @@ function jobSave(id, patch, text, more){
     else b.set(jobRef(id), Object.assign(full, patch, {cb:Cloud.user.email, ca:Cloud.m.serverTimestamp()}, crmStamp()));
   } else b.update(jobRef(id), Object.assign({}, patch, crmStamp()));
   if(text) jobLog(b, id, text);
+  const c=v && !v.virt && v.cal && Cal.docs.get(v.cal);   /* משימה מגרסה קודמת, בלי קישור חזרה: מקבלת אותו לפני שהעבודה עוברת הלאה, כדי שהתמונות שלה יישארו בעבודה */
+  if(c && !c.jid && !c.del && calBoss()) b.update(Cloud.m.doc(calCol(), c.id), {jid:id, jst:JOB_VISIT.includes(v.st) ? (v.k==="proj" && v.st==="visit" ? "measure" : v.st) : "other", ub:Cloud.user.email, ua:Cloud.m.serverTimestamp()});
   if(more) more(b);
   return crmSend(b.commit());
 }
@@ -6245,7 +6443,7 @@ async function jobBook(e, same){
       const M=Cloud.m, ts=M.serverTimestamp(), mail=Cloud.user.email, asg=ov.vals("#jbW").filter(w=>ws.includes(w)).sort(), own=owners.length>1 ? ov.$("#jbO").value : own0, s=new Date(d+"T"+h+":00").getTime(), cid=uid();
       const on=own===me ? String(Cloud.user.name||"") : calOwnerName(own), who=(asg.length ? asg.map(calWorkerName).join(", ") : on).slice(0,200);
       const title=((meas?"📐 מדידה — "+addr:st==="install"?"🛠 התקנה — "+e.what:"🔧 קריאת שירות — "+(st==="visit2"&&e.part?e.part+", ":"")+e.what)+" · "+e.name).slice(0,200);
-      const doc={own:own, ownName:on.slice(0,60), gid:"", title:title, loc:addr, all:false, s:s, e:s+Number(ov.$("#jbL").value)*60000, priv:false, done:false, doneBy:"", doneByName:"", asg:asg, gdirty:!SB, del:false, cb:mail, ca:ts, ub:mail, ua:ts};
+      const doc={own:own, ownName:on.slice(0,60), gid:"", title:title, loc:addr, all:false, s:s, e:s+Number(ov.$("#jbL").value)*60000, priv:false, done:false, doneBy:"", doneByName:"", asg:asg, gdirty:!SB, del:false, jid:e.id, jst:meas?"measure":st, cb:mail, ca:ts, ub:mail, ua:ts};
       let pid=e.pid;
       if(meas){   /* מועד חדש למדידה שעוד לא בוצעה ממשיך באותו פרויקט */
         const p=pid && proj(pid), m=msOf(p), nm=asg.map(calWorkerName).join(", ").slice(0,80);
