@@ -320,6 +320,15 @@ label{font-size:.85rem;font-weight:600;color:var(--ink2);display:block;margin-bo
 .act-day{font-size:.78rem;font-weight:800;color:var(--ink2);margin:16px 4px 8px}
 .act-row{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow)}
 .act-row.tap{cursor:pointer}
+.cal-db{padding:12px 0 0}
+.crm-add+.crm-more{margin-top:14px}
+.act-row .grow{min-width:0;overflow-wrap:anywhere}
+.act-ch{font-size:.86rem;margin:4px 0;line-height:1.5}
+.act-ch .o{color:var(--ink2);text-decoration:line-through}
+.act-ch summary{cursor:pointer;color:var(--ink2);padding:6px 0}
+.act-f{display:flex;gap:8px;flex-wrap:wrap}
+.act-f input{flex:2 1 180px;min-width:0}
+.act-f select{flex:1 1 120px;min-width:0}
 .act-av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
 .team-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .team-row:last-child{border-bottom:none}
@@ -690,7 +699,7 @@ const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
 try{ localStorage.removeItem("alum_sim_v1" + SFX); }catch(e){}   /* שארית ממסך ההדמיה שהוסר (עבר לאתר) */
-const APP_VERSION = 120; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 121; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1491,6 +1500,7 @@ function renderRoute(){
   if(ordLeaveGuard(parts)) return;   /* הזמנה עם שינויים שלא נשמרו */
   if(parts[0]==="call"){ callLink(parts[1]); parts.length=0; }
   if(parts[0]==="pricelist" && !crmCan()){ Pl.want=Date.now(); try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){} parts.length=0; }   /* קישור לפני כניסה או טעינה: נפתח כשמוכן */
+  if(parts[0]==="activity" && Cloud.ready && !canBoss()){ try{ history.replaceState(null,"",location.pathname+location.search+"#/"); }catch(e){} parts.length=0; }   /* פעילות הצוות: מנהל ומפתח בלבד */
   if(!parts.length && gateOpen() && crmCan()) parts.push("day");   /* מסך הבית של מנהל ומפתח = ״היום״ */
   if(parts[0]!=="activity") cloudActivityStop();
   if(parts[0]!=="orders" && !crmRoute(parts[0])) ordStop();
@@ -1570,7 +1580,7 @@ function viewHome(){
   +menuItem("💰","pc1","מידות להצעת מחיר","מדידה מהירה לתמחור · "+countKind("quote")+" הצעות","/quotes")
   +(canPrice()?menuItem("📄","pc0","הצעת מחיר ללקוח","תמחור והפקת הצעה ללקוח","/pricing"):"")
   +(canBoss()&&calBoss()?menuItem("📅","pc4","יומן עבודה",calHomeSub(),"/cal"):"")
-  +(Cloud.ready&&Cloud.role!=="maker"?menuItem("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity"):"")
+  +(canBoss()?menuItem("🕒","pc0","פעילות הצוות","מי עשה מה ומתי — כל השינויים של הצוות","/activity"):"")
   +(canBoss()?menuItem("📦","pc2","הזמנות לקוחות",ordHomeSub(),"/orders"):"")
   +(bizCan()?menuItem("📊","pc1","ניהול העסק",bizHomeSub(),"/biz"):"")
   +(canBoss()?menuItem("📍","pc3","מפת הצוות","איפה העובדים והיצרן עכשיו","/map"):"")
@@ -2269,6 +2279,7 @@ const App = {
     if(!p || j<0 || j>=p.items.length) return;
     const t=p.items[i]; p.items[i]=p.items[j]; p.items[j]=t;
     save(); render();
+    if(Cloud.ready) actLog("שינה את סדר הפריטים", pname(p), {pid:p.id, ch:[["מיקום "+(t.location||TYPE(t.type).name), String(i+1), String(j+1)]]});
   },
   dupItem(pid,iid){
     const p=proj(pid); const src=p.items.find(x=>x.id===iid);
@@ -2444,6 +2455,7 @@ const App = {
     a.download="alum-measure-backup.json";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    if(Cloud.ready) actLog("הוריד קובץ גיבוי", "");
   },
   restore(input){
     const file=input.files && input.files[0];
@@ -2928,7 +2940,7 @@ function cloudStart(){
   L(M.doc(Cloud.db,"teams",TEAM_ID,"members",Cloud.user.email), s=>cloudSnapMe(s));
   calListen();
 }
-function cloudStop(){ Cloud.unsubs.forEach(f=>{ try{ f(); }catch(e){} }); Cloud.unsubs=[]; cloudProdPhotosStop(); shClose(true); shStop(); }
+function cloudStop(){ Cloud.unsubs.forEach(f=>{ try{ f(); }catch(e){} }); Cloud.unsubs=[]; cloudProdPhotosStop(); cloudActivityStop(); Cloud.activity=null; Cloud.marks=null; shClose(true); shStop(); }
 
 function cloudSnap(kind, s){
   const map = kind==="p" ? Cloud.projects : kind==="i" ? Cloud.items : Cloud.prices;
@@ -3098,7 +3110,7 @@ function cloudWrite(key, op, data, quiet){
   else { next.deleted=false; if(op==="restore"){ delete next.deletedAt; delete next.deletedBy; delete next.deletedByName; } }
   if(map) map.set(id,next); else if(key==="s:main") Cloud.settings=next; else Cloud.pricing=next;
   Cloud.last.set(key, cloudLastOf(key,next));
-  if(!quiet) cloudActivity(key, op, data);
+  if(!quiet) cloudActivity(key, op, prev, next);
 }
 /* כתיבה שנדחתה לא אומרת שהמשתמש הוסר מהצוות — את זה מזהה המאזין למסמך החבר */
 function cloudWriteErr(e){ cloudToast("שמירה לענן נכשלה: "+cloudErrText(e)); }
@@ -3410,68 +3422,125 @@ function viewProdOrder(pid){
   return viewExport(P);
 }
 
-/* ---- יומן פעילות ---- */
-function cloudActText(key, op){
+/* ---- יומן פעילות: מי עשה מה ומתי, כל שינוי. רק מנהל ומפתח קוראים אותו (גם בכללי השרת) ----
+   כל שינוי הוא שורה חדשה שאי אפשר לערוך: {at, t0, op, by, byName, text, where, pid, go, ch, mk}
+   ch = JSON של [[שדה, מה היה, מה נהיה], …] · go = המסך שלחיצה פותחת · mk = שעה, רק בשורות שמפת הצוות צריכה.
+   הקלדה באותו שדה נאספת כמה שניות ונרשמת כשורה אחת. מפתחות וקובצי תמונה לא נכתבים ליומן, רק שהם הוחלפו. */
+const actS = v => String(v==null?"":v).replace(/\s+/g," ").trim();
+/* F = [[מפתח, שם בעברית, איך מציגים], …] */
+function actDiff(F, a, b){
+  a=a||{}; b=b||{};
+  return F.map(([k,l,f])=>{ const x=actS(f?f(a[k],a):a[k]), y=actS(f?f(b[k],b):b[k]); return x===y ? null : [l,x,y]; }).filter(Boolean);
+}
+function actCh(list){
+  const out=[]; let n=2, i=0;
+  for(;i<list.length;i++){ const c=list[i].map((x,k)=>actS(x).slice(0,k?200:100)), z=JSON.stringify(c).length+1; if(n+z>7800) break; n+=z; out.push(c); }
+  if(i<list.length) out.push(["ועוד "+(list.length-i)+" שינויים","",""]);
+  return out.length ? JSON.stringify(out) : "";
+}
+const actMap = m => v => v==null||v==="" ? "" : (m[v]||v);
+const actYes = v => v ? "כן" : "", actSide=actMap({right:"ימין",left:"שמאל"}), actLen=(v,o)=>actS(v) ? v+" "+unitName(o.unit) : "";
+const actDate = v => { const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(v||"")); return m ? +m[3]+"/"+ +m[2]+"/"+m[1] : actS(v); };
+const ACT_ITEM=[["type","סוג",v=>v?TYPE(v).name:""],["location","מיקום בבית"],["width","רוחב",actLen],["height","גובה",actLen],["wallDepth","עובי קיר",actLen],["railH","גובה מסילה",v=>actS(v)?v+" ס\"מ":""],["unit","יחידות",v=>v?unitName(v):""],
+  ["measureType","סוג המידה",actMap({production:"מידה לייצור",opening:"מידת פתח"})],["qty","כמות"],["openDir","כיוון פתיחה",actMap({center:"זו אל זו",toright:"שתיהן לימין",toleft:"שתיהן לשמאל",std:"רגיל",flip:"הפוך"})],
+  ["handleSide","צד ידית",actSide],["inOut","פתיחה",actMap({out:"החוצה",in:"פנימה"})],["openKind","סוג הפתיחה",actMap({dreikipp:"דריי-קיפ",kipp:"קיפ"})],["fixSide","צד הקבוע",actSide],["fixW","רוחב הקבוע",actLen],
+  ["op","הפעלה",actMap({electric:"חשמל",rope:"חבל"})],["elecSide","צד החשמל",actSide],["ropeSide","צד החבל",actSide],["mesh","רשת",actYes],["box","ארגז תריס",actYes],["cols","עמודות"],["rows","שורות"],
+  ["hal","הלבשות",v=>v?[["top","למעלה"],["bottom","למטה"],["right","ימין"],["left","שמאל"]].filter(x=>v[x[0]]).map(x=>x[1]).join(", "):""],["profile","פרופיל"],["profileOther","סדרה אחרת"],["color","צבע"],["glass","זכוכית"],["glazeThick","עובי זיגוג"],["notes","הערות"],["raw","ממתין לבחירת סוג",actYes]];
+const ACT_PROJ=[["address","כתובת"],["client","שם הלקוח"],["phone","טלפון"],["date","תאריך מדידה",actDate],["measurer","שם המודד"],["notes","הערות"],["name","שם"],
+  ["ms","מצב המדידה",v=>v?(v.done?"הסתיימה":"פתוחה"):""],["ms2","מספר פתחים צפוי",(v,o)=>o.ms&&+o.ms.exp?o.ms.exp:""]];
+const ACT_PRICE=[["pricePerM2","מחיר למ״ר"],["vatEnabled","מע״מ",v=>v===undefined?"":v===false?"בלי":"עם"],["vatRate","אחוז מע״מ"]];
+const ACT_SET=[["trackOn","מיקום הצוות",v=>v===false?"כבוי":"פועל"]];
+/* כל שדה אחר שהשתנה (גם כזה שיתווסף בעתיד) נרשם בשם הטכני שלו, בלי הערך */
+function actRest(F, skip, a, b){
+  const known=new Set(F.map(f=>f[0]).concat(skip)); a=a||{}; b=b||{};
+  return [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k=>!known.has(k) && JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>["שדה נוסף ("+k+")","",""]);
+}
+const actPic = (l,a,b) => (a||null)===(b||null) ? [] : [[l,"",!a?"נוספה":!b?"הוסרה":"הוחלפה"]];
+function actDocCh(key, prev, next){
+  const k=key[0], a=prev && prev.d ? cloudObj(prev.d)||{} : null, b=cloudObj(next.d)||{};
+  if(k==="i") return actDiff(ACT_ITEM, a||newItem(b.type), b).concat(a?actRest(ACT_ITEM,["id"],a,b):[], actPic("תמונה", prev&&prev.photo, next.photo));
+  if(k==="p") return actDiff(ACT_PROJ, a, b).concat(a?actRest(ACT_PROJ,["id","kind","ms"],a,b):[]);
+  if(key==="s:main") return actDiff(ACT_SET, a, b).concat(actRest(ACT_SET,[],a,b), actPic("לוגו", prev&&prev.logo, next.logo));
+  const out=actDiff(ACT_PRICE, a, b), x=(a&&a.items)||{}, y=b.items||{};
+  if(((a&&a.gcTok)||"")!==(b.gcTok||"")) out.push(["מפתח החיבור לנתוני האתר","",b.gcTok?"הוחלף":"הוסר"]);
+  new Set(Object.keys(x).concat(Object.keys(y))).forEach(id=>{ if(actS(x[id])===actS(y[id])) return; const it=cloudObj((Cloud.items.get(id)||{}).d)||{}; out.push(["מחיר ל"+(it.location||TYPE(it.type).name), actS(x[id]), actS(y[id])]); });
+  return out.concat(actRest(ACT_PRICE,["items","gcTok"],a,b));
+}
+function cloudActText(key, op, ch){
   const k=key[0], id=key.slice(2);
   const projOf = pid => { const d=Cloud.projects.get(pid); return d ? cloudObj(d.d) : null; };
-  if(k==="s") return {text:"עדכן את ההגדרות", where:"", pid:""};
+  if(k==="s") return {text:key==="s:pricing"?"עדכן את הגדרות המחירים":"עדכן את ההגדרות", where:"", pid:""};
   if(k==="r") return {text:"עדכן את התמחור", where:pname(projOf(id)||{}), pid:id};
   if(k==="p"){
-    const p=projOf(id)||{}, w=p.kind==="quote"?"מדידת ההצעה":"הפרויקט";
-    const t={create:(p.kind==="quote"?"פתח מדידת הצעה חדשה":"פתח פרויקט חדש"), update:"עדכן את פרטי "+w, delete:"העביר לסל המחזור את "+w, restore:"שחזר מסל המחזור את "+w}[op];
+    const p=projOf(id)||{}, w=p.kind==="quote"?"מדידת ההצעה":"הפרויקט", ms=op==="update" && ch.find(c=>c[0]==="מצב המדידה");
+    const t=ms ? (ms[2]==="הסתיימה"?"סיים את המדידה":"פתח מחדש את המדידה") : {create:(p.kind==="quote"?"פתח מדידת הצעה חדשה":"פתח פרויקט חדש"), update:"עדכן את פרטי "+w, delete:"העביר לסל המחזור את "+w, restore:"שחזר מסל המחזור את "+w}[op];
     return {text:t, where:pname(p), pid:id};
   }
   const d=Cloud.items.get(id)||{}, p=projOf(d.pid)||{};
   const it=cloudObj(d.d)||{};
   const lbl=TYPE(it.type).name+(it.location?" ב"+it.location:"");
   const t={create:"הוסיף "+lbl, update:"עדכן "+lbl, delete:"מחק "+lbl, restore:"שחזר "+lbl}[op];
-  return {text:t, where:pname(p), pid:d.pid||"", v:"i."+op, ty:Number(it.type)||1, loc:String(it.location||"")};
+  return {text:t, where:pname(p), pid:d.pid||"", v:"i."+op, ty:Number(it.type)||1, loc:String(it.location||"").slice(0,120)};
 }
-function cloudActivity(key, op, data){
-  if(key[0]==="i" && op==="update" && Object.keys(data).every(f=>f==="pos"||f==="pid")) return;   /* שינוי סדר — לא מעניין ביומן */
-  const now=Date.now(), e=Cloud.act.get(key);
-  /* עריכות של אותו דבר ב-10 הדקות הראשונות = שורה אחת ביומן (מתעדכנת), כדי שהקלדה לא תציף אותו */
-  if(op==="update" && e && now-e.t0<10*60000){ e.dirty=true; cloudActFlushSoon(); return; }
-  const ent={ref:Cloud.m.doc(cloudCol("activity")), key:key, op:op, t0:now, dirty:false};
-  Cloud.act.set(key, ent);
-  cloudActWrite(ent, true);
+function actRow(text, where, o){
+  o=o||{}; const u=Cloud.user, ts=Cloud.m.serverTimestamp();
+  const r={at:ts, t0:ts, op:o.op||"log", by:u.email, byName:String(u.name||"").slice(0,100), text:actS(text).slice(0,300), where:actS(where).slice(0,200), pid:String(o.pid||"").slice(0,40)};
+  const ch=o.ch ? actCh(o.ch) : ""; if(ch) r.ch=ch;
+  if(o.go) r.go=o.go;
+  if(o.v){ r.v=o.v; r.ty=o.ty; r.loc=o.loc; }
+  if(o.mark) r.mk=ts;
+  if(o.ct) r.ct=o.ct;
+  return r;
 }
-function cloudActWrite(ent, isNew){
-  const M=Cloud.m, u=Cloud.user; if(!M || !u) return;
-  const t=cloudActText(ent.key, ent.op), ts=M.serverTimestamp();
-  const data={at:ts, by:u.email, byName:u.name, text:t.text, where:t.where||"", pid:t.pid||""};
-  if(t.v){ data.v=t.v; data.ty=t.ty; data.loc=t.loc.slice(0,120); }
-  if(isNew){ data.t0=ts; data.op=ent.op; }
-  M.setDoc(ent.ref, data, {merge:!isNew}).catch(()=>{});
-  ent.dirty=false;
+const actRef = () => Cloud.m.doc(cloudCol("activity"));
+/* באותה פעולה עם השינוי עצמו: או ששניהם נשמרים, או שאף אחד מהם */
+function actAdd(b, text, where, o){ b.set(actRef(), actRow(text, where, o)); }
+function actLog(text, where, o){ if(!Cloud.m || !Cloud.user || isMaker()) return; Cloud.m.setDoc(actRef(), actRow(text, where, o)).catch(()=>{}); }
+const cloudLogOnce = (text, where, pid) => actLog(text, where, {pid:pid});
+function cloudActivity(key, op, prev, next){
+  const ch = op==="delete" ? [] : actDocCh(key, op==="create"?null:prev, next);
+  if(op==="update"){
+    if(!ch.length) return;   /* רק מקום ברשימה: שינוי סדר נרשם ב-App.move */
+    let e=Cloud.act.get(key); if(!e) Cloud.act.set(key, e={t:Date.now(), ch:new Map()});
+    ch.forEach(c=>{ const o=e.ch.get(c[0]); e.ch.set(c[0], [c[0], o?o[1]:c[1], c[2]]); });
+    if(Date.now()-e.t>30000){ cloudActFlush(); return; }
+    clearTimeout(Cloud.actTimer); Cloud.actTimer=setTimeout(cloudActFlush, 6000); return;
+  }
+  if(op==="create" && key[0]==="s") return;   /* מסמך ההגדרות נוצר לבד בפעם הראשונה, לא פעולה של אדם */
+  cloudActFlush();
+  const t=cloudActText(key, op, ch); actLog(t.text, t.where, Object.assign(t, {op:op, ch:ch}));
 }
-function cloudActFlushSoon(){ if(!Cloud.actTimer) Cloud.actTimer=setTimeout(cloudActFlush, 20000); }
 function cloudActFlush(){
-  if(Cloud.actTimer){ clearTimeout(Cloud.actTimer); Cloud.actTimer=null; }
-  Cloud.act.forEach(e=>{ if(e.dirty) cloudActWrite(e,false); });
-}
-function cloudLogOnce(text, where, pid){
-  const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp();
-  M.setDoc(M.doc(cloudCol("activity")), {at:ts, t0:ts, op:"log", by:u.email, byName:u.name, text:text, where:where||"", pid:pid||""}).catch(()=>{});
+  clearTimeout(Cloud.actTimer); Cloud.actTimer=null;
+  const a=[...Cloud.act]; Cloud.act.clear();
+  a.forEach(([key,e])=>{ const ch=[...e.ch.values()].filter(c=>c[1]!==c[2] || !c[1]); if(!ch.length) return;
+    const t=cloudActText(key, "update", ch); actLog(t.text, t.where, Object.assign(t, {op:"update", ch:ch})); });
 }
 /* יציאה לניווט: שורה ביומן (השרת מאמת מי ומתי). ct = שעון הטלפון ברגע הלחיצה — למקרה שהשליחה מתעכבת כש-Waze נפתח */
 function cloudNavLog(pid){
   const p=proj(pid); if(!p || !Cloud.ready || Cloud.role==="maker") return;
   try{ trackFlush(); }catch(e){}   /* קודם המיקום — נקודת היציאה נשמרת על המפה */
-  const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp();
-  M.setDoc(M.doc(cloudCol("activity")), {at:ts, t0:ts, op:"nav", by:u.email, byName:u.name, text:"יצא בדרך ללקוח", where:pname(p).slice(0,200), pid:pid, ct:Date.now()}).catch(()=>{});
+  actLog("יצא בדרך ללקוח", pname(p), {op:"nav", pid:pid, ct:Date.now(), mark:true});
 }
-function cloudActivityStart(){
-  if(!Cloud.ready || Cloud.role==="maker") return;
+function cloudActivityStart(more){
+  if(!canBoss()) return;
+  if(more){ Cloud.actN=(Cloud.actN||150)+150; if(Cloud.actUnsub){ Cloud.actUnsub(); Cloud.actUnsub=null; } }
   if(Cloud.actUnsub){ renderActivityList(); return; }
-  const M=Cloud.m, q=M.query(cloudCol("activity"), M.orderBy("at","desc"), M.limit(150));
+  const M=Cloud.m, n=Cloud.actN=Cloud.actN||150, q=M.query(cloudCol("activity"), M.orderBy("at","desc"), M.limit(n));
   Cloud.actUnsub = M.onSnapshot(q, s=>{
-    Cloud.activity = s.docs.map(d=>Object.assign({id:d.id}, d.data({serverTimestamps:"estimate"})));
+    Cloud.activity = s.docs.map(d=>Object.assign({id:d.id}, d.data({serverTimestamps:"estimate"}))); Cloud.actMore=s.size>=n;
     renderActivityList();
     if(document.getElementById("tmaplist")){ tmapList(); tmapDraw(); }
   }, e=>{ const box=document.getElementById("actbox"); if(box) box.innerHTML='<div class="card muted">'+esc(cloudErrText(e))+'</div>'; });
 }
-function cloudActivityStop(){ if(Cloud.actUnsub){ Cloud.actUnsub(); Cloud.actUnsub=null; } }
+/* שורות היציאה לניווט וחסימת המיקום, למפת הצוות: בשאילתה משלהן, כדי ששאר הפעולות לא ידחקו אותן החוצה */
+function cloudMarksStart(){
+  if(!canBoss() || Cloud.markUnsub) return;
+  const M=Cloud.m, q=M.query(cloudCol("activity"), M.where("mk",">",new Date(Date.now()-TRACK_DAYS*864e5)), M.orderBy("mk","desc"), M.limit(300));
+  Cloud.markUnsub=M.onSnapshot(q, s=>{ Cloud.marks=s.docs.map(d=>Object.assign({id:d.id}, d.data({serverTimestamps:"estimate"}))); if(document.getElementById("tmaplist")){ tmapList(); tmapDraw(); } }, ()=>{});
+}
+const cloudMark = (op, by) => (Cloud.marks||[]).concat(Cloud.activity||[]).filter(x=>x.op===op && x.by===by).sort((a,b)=>cloudMs(b.at)-cloudMs(a.at))[0];
+function cloudActivityStop(){ ["actUnsub","markUnsub"].forEach(k=>{ if(Cloud[k]){ Cloud[k](); Cloud[k]=null; } }); Cloud.actN=0; }
 
 /* ---- שחזור מסל המחזור (מנהל/מפתח) ---- */
 function cloudRestore(key){
@@ -3634,6 +3703,7 @@ function consentAnswer(ok){
   consentSaveLocal(ok);
   M.setDoc(M.doc(cloudCol("consents"), Cloud.user.email), {v:Track.cv, ok:!!ok, at:M.serverTimestamp(), by:Cloud.user.email, name:String(Cloud.user.name||"").slice(0,60)}).catch(()=>{});
   Track.asking=false;
+  if(Cloud.role==="employee") actLog(ok?"אישר את שיתוף המיקום":"לא אישר את שיתוף המיקום", "");
   if(ok){ trackTick(); return; }
   consentExit();
 }
@@ -3748,8 +3818,7 @@ function locDeniedLog(){
   const k=TEAM_ID+"|"+Cloud.user.email, day=trackDay();
   if(o[k]===day) return;
   o[k]=day; try{ localStorage.setItem(LOCDENIED_KEY, JSON.stringify(o)); }catch(e){}
-  const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp();
-  M.setDoc(M.doc(cloudCol("activity")), {at:ts, t0:ts, op:"locdenied", by:u.email, byName:u.name, text:"חסם את המיקום בטלפון", where:"", pid:""}).catch(()=>{});
+  actLog("חסם את המיקום בטלפון", "", {op:"locdenied", mark:true});
 }
 /* שליחה מיידית של המיקום הכי עדכני (בלי לחכות לדקה) — רגע לפני שהעובד יוצא לניווט ב-Waze */
 function trackFlush(){
@@ -3856,7 +3925,7 @@ function viewTeamMap(){
 }
 function afterTeamMapRender(){
   if(!canBoss()) return;
-  cloudTeamStart(); cloudActivityStart(); tmapData(); tmapList(); tmapPurge();
+  cloudTeamStart(); cloudActivityStart(); cloudMarksStart(); tmapData(); tmapList(); tmapPurge();
   leafletLoad().then(()=>{
     const el=document.getElementById("tmap"); if(!el || el._leaflet_id) return;
     if(TMap.map){ try{ TMap.map.remove(); }catch(e){} }
@@ -3898,7 +3967,7 @@ function tmapPeople(){
 }
 /* בדרך ללקוח: יצא לניווט בשלוש השעות האחרונות, ומאז לא התקבל ממנו מיקום (כלומר עוד לא חזר לאפליקציה) */
 function tmapNav(p){
-  const r=(Cloud.activity||[]).find(x=>x.op==="nav" && x.by===p.key);
+  const r=cloudMark("nav", p.key);
   if(!r) return null;
   const at=cloudMs(r.at), ct=Number(r.ct)||0, t0=(ct && Math.abs(ct-at)<10*60000) ? ct : at;
   if(!t0 || Date.now()-t0>3*3600e3) return null;
@@ -3907,7 +3976,7 @@ function tmapNav(p){
 }
 /* העובד חסם את המיקום בטלפון (נרשם ביומן), ומאז לא התקבל ממנו מיקום */
 function tmapDenied(p){
-  const r=(Cloud.activity||[]).find(x=>x.op==="locdenied" && x.by===p.key);
+  const r=cloudMark("locdenied", p.key);
   if(!r) return 0;
   const t=cloudMs(r.at);
   if(!t || Date.now()-t>TRACK_DAYS*864e5 || (p.loc && p.loc.at>t)) return 0;
@@ -3992,7 +4061,7 @@ setInterval(()=>{ try{ trackTick(); }catch(e){} }, 60000);
 document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState!=="visible") return;
   try{
-    if(document.getElementById("calList") && calOwner() && calTok() && Date.now()-Cal.at>60000) calSync();
+    if((calDayOn() ? calMine() : document.getElementById("calList") && calOwner()) && calTok() && Date.now()-Cal.at>60000) calSync();
     if(document.querySelector(".loc-block")) locPermState().then(st=>{ if(st) locPermChanged(st); else { locBlockHide(); trackRetry(); } });
     trackTick();
   }catch(e){}
@@ -4015,6 +4084,8 @@ const CAL_COLORS=["#0ca7b4","#f97316","#8b5cf6","#e11d48","#16a34a","#2563eb"];
 const Cal={month:"", sel:"all", docs:new Map(), ready:false, srvErr:"", g:[], at:0, loading:false, err:"", timer:null, syncT:null, past:false, busy:new Set(), people:null};
 const calBoss  = () => cloudIsBoss() && !!Cloud.user && !Cloud.user.phone;              /* רואה את יומן העבודה */
 const calOwner = () => !SB && Cloud.role==="manager" && !!Cloud.user && !Cloud.user.phone;    /* יש לו יומן Google שמסתנכרן (לא בסביבת בדיקה) */
+/* מי יכול לחבר יומן Google: מנהל (מסתנכרן לצוות), ומפתח. היומן של המפתח נשאר בטלפון שלו בלבד: מוצג רק לו, ב״היום״, ולא נכתב לענן */
+const calMine  = () => !SB && calBoss();
 const calWorker= () => Cloud.role==="employee" && !!Cloud.user;                          /* מקבל משימות */
 const calPad = n => String(n).padStart(2,"0");
 const calKey = d => d.getFullYear()+"-"+calPad(d.getMonth()+1)+"-"+calPad(d.getDate());
@@ -4049,7 +4120,7 @@ function calTok(){
 function calTokForget(){ try{ sessionStorage.removeItem(CAL_TOK); }catch(e){} }
 async function calConnect(){
   const M=Cloud.m, u=Cloud.auth && Cloud.auth.currentUser;
-  if(!M || !u || u.isAnonymous || !calOwner()) return;
+  if(!M || !u || u.isAnonymous || !calMine()) return;
   if(!navigator.onLine){ uiAlert("כדי להתחבר ליומן צריך אינטרנט.","יומן Google"); return; }
   const prov=new M.GoogleAuthProvider();
   prov.addScope(CAL_SCOPE);
@@ -4059,7 +4130,7 @@ async function calConnect(){
     const cr=M.GoogleAuthProvider.credentialFromResult(res);
     if(!cr || !cr.accessToken) throw {code:"cal/no-token"};
     sessionStorage.setItem(CAL_TOK, JSON.stringify({tok:cr.accessToken, who:Cloud.user.email, exp:Date.now()+55*60000}));
-    Cal.err=""; calRender(); calSync();
+    Cal.err=""; calDraw(); calSync();
   }catch(e){
     const c=(e&&e.code)||"";
     if(c==="auth/popup-closed-by-user" || c==="auth/cancelled-popup-request") return;
@@ -4116,7 +4187,7 @@ function calListen(){   /* נקרא מ-cloudStart — מאזין לפי התפק
   if(calBoss()) q=M.query(calCol(), M.where("s",">=", Date.now()-62*864e5));
   else if(calWorker()) q=M.query(calCol(), M.where("asg","array-contains", meId()));
   if(!q) return;
-  if(calOwner()){ const c=calCacheGet(); if(c){ Cal.g=c.g||[]; Cal.at=c.at||0; } }
+  if(calMine()){ const c=calCacheGet(); if(c){ Cal.g=c.g||[]; Cal.at=c.at||0; } }
   /* שגיאה כאן לא נוגעת בשאר האפליקציה (למשל לפני שכללי השרת של היומן פורסמו) */
   Cloud.unsubs.push(M.onSnapshot(q, s=>calSnap(s), e=>{ Cal.srvErr=(e&&e.code)||"err"; calViews(); }));
 }
@@ -4187,11 +4258,11 @@ async function calPeopleLoad(again){
 function calSyncSoon(){ clearTimeout(Cal.syncT); Cal.syncT=setTimeout(calSync, 1200); }
 const calDocPayload = (o, me) => Object.assign(o, {ub:me, ua:Cloud.m.serverTimestamp()});
 async function calSync(){
-  if(!calOwner() || !Cloud.ready || !calTok() || Cal.loading || !Cal.ready) return;
+  if(!calMine() || !Cloud.ready || !calTok() || Cal.loading || !Cal.ready) return;
   const M=Cloud.m, me=Cloud.user.email, name=String(Cloud.user.name||"").slice(0,60), ts=M.serverTimestamp();
   const now=new Date(), a0=new Date(now.getFullYear(), now.getMonth(), now.getDate()-31), b0=new Date(now.getFullYear(), now.getMonth(), now.getDate()+120);
   const rg=calRange(Cal.month||calMonthOf(now)), from=new Date(Math.min(a0, rg[0])), to=new Date(Math.max(b0, rg[1]));
-  Cal.loading=true; calRender();
+  Cal.loading=true; calDraw();
   try{
     let items=[], pt="";
     for(let i=0;i<10;i++){
@@ -4204,6 +4275,7 @@ async function calSync(){
     }
     Cal.g=items.filter(e=>e && e.status!=="cancelled" && e.start && e.id).map(calNormG);
     Cal.at=Date.now(); Cal.err=""; calCacheSave();
+    if(!calOwner()) return;   /* מפתח: רק בטלפון שלו */
     /* השוואה למה שבענן, וכתיבה רק של מה שהשתנה */
     const mine=[...Cal.docs.values()].filter(d=>d.own===me), byG=new Map(mine.filter(d=>d.gid).map(d=>[d.gid,d])), seen=new Set(), ops=[];
     for(const g of Cal.g){
@@ -4232,10 +4304,11 @@ async function calSync(){
       if(g.edit && d.done!==g.done){ ch.done=g.done; ch.doneBy=""; ch.doneByName=""; }   /* סומן/בוטל ב-Google */
       if(g.priv && d.asg.length) ch.asg=[];
       if(d.ownName!==name) ch.ownName=name;
-      if(Object.keys(ch).length) ops.push([M.doc(calCol(), d.id), calDocPayload(ch, me)]);
+      if(Object.keys(ch).length){ ops.push([M.doc(calCol(), d.id), calDocPayload(ch, me)]);
+        const df=g.priv||d.priv ? [] : actDiff(ACT_CAL, d, Object.assign({}, d, ch)); if(df.length) ops.push([actRef(), actRow("שינה ביומן Google: "+g.title, g.loc, {pid:d.pid, go:"/cal", ch:df})]); }
     }
     /* נמחק ב-Google (בטווח שנבדק) */
-    mine.forEach(d=>{ if(d.gid && !d.del && !seen.has(d.gid) && d.s>=from.getTime() && d.s<to.getTime()) ops.push([M.doc(calCol(), d.id), calDocPayload({del:true}, me)]); });
+    mine.forEach(d=>{ if(d.gid && !d.del && !seen.has(d.gid) && d.s>=from.getTime() && d.s<to.getTime()){ ops.push([M.doc(calCol(), d.id), calDocPayload({del:true}, me)]); if(!d.priv) ops.push([actRef(), actRow("מחק ביומן Google: "+d.title, d.loc, {pid:d.pid, go:"/cal", ch:actDiff([ACT_CAL[2]], d, {})})]); } });
     /* נוסף באפליקציה ע״י מישהו אחר (או בלי חיבור) — נכתב עכשיו ל-Google */
     for(const d of mine.filter(x=>!x.gid && x.gdirty && !x.del)){
       const r=await calReq("POST", CAL_API+"?fields=id", calGoogleBody(d));
@@ -4247,7 +4320,48 @@ async function calSync(){
       await b.commit();
     }
   }catch(e){ Cal.err=calErrText(e); }
-  finally{ Cal.loading=false; calRender(); }
+  finally{ Cal.loading=false; calDraw(); }
+}
+const calDayOn = () => ["","day"].includes(location.hash.replace(/^#\/?/,"").split("/")[0]) && !!document.getElementById("crmbox");
+function calDraw(){ calRender(); if(calDayOn()) crmViews(); }
+/* ״היום״ פתוח: מביא מ-Google מה שהשתנה, כל עוד האישור בתוקף */
+function calDayStart(){
+  if(!calMine()) return;
+  if(calTok() && (!Cal.at || Date.now()-Cal.at>60000)) calSyncSoon();
+  if(!Cal.timer) Cal.timer=setInterval(()=>{ if(document.visibilityState==="visible" && calDayOn() && calTok()) calSync(); }, 120000);
+}
+/* מה שרשום היום ביומן ומופיע כמשימה ב״היום״: אירועים רגילים. ביקורים ומשימות של עובדים נשארים ב״יוצאים היום״ */
+function calDayTodos(ev){
+  const me=meId(), out=ev.filter(x=>!x.jid && !x.pid && !x.asg.length && (Crm.all || x.own===me));
+  if(!calMine() || calOwner()) return out;
+  const d=new Date();
+  return out.concat(calOfDay(new Date(d.getFullYear(), d.getMonth(), d.getDate()), Cal.g.map(g=>Object.assign({local:true, id:g.gid, own:me}, g))));
+}
+function calTodoRow(x){
+  const lock=x.local ? !x.edit : x.priv;
+  return '<div class="crm-todo cal-td'+(x.done?' done':'')+'"><input type="checkbox" aria-label="בוצע" data-id="'+esc(x.id)+'"'+(x.local?' data-l="1"':'')+(x.done?' checked':'')+(lock||Cal.busy.has(x.id)?' disabled':'')+' onchange="calDayDone(this)">'
+    +'<div class="grow"'+(x.local||x.priv?'':' role="button" tabindex="0" data-id="'+esc(x.id)+'" onclick="calOpen(this.dataset.id)"')+'><div class="t" data-noi18n>'+esc(x.title||"(ללא שם)")+'</div>'
+    +'<div class="muted">📅 <span class="num" data-noi18n>'+(x.all?"כל היום":calHM(x.s))+'</span> · '+(x.own===meId()?(x.local||x.gid?'מיומן Google':'מהיומן'):'היומן של <span data-noi18n>'+esc(calOwnerName(x.own))+'</span>')
+    +(x.loc?' · <span data-noi18n>'+esc(x.loc)+'</span>':'')+'</div></div></div>';
+}
+async function calDayDone(el){
+  const id=el.dataset.id, on=el.checked;
+  try{
+    if(!el.dataset.l){ if(on) await calSetDone(id, true); else await calToggle(id); }
+    else {
+      const g=Cal.g.find(x=>x.gid===id); if(!g || !g.edit) return;
+      if(!calTok()){ uiAlert("כדי לסמן צריך לרענן קודם את החיבור ליומן Google. הכפתור נמצא מתחת לרשימה.","יומן Google"); return; }
+      Cal.busy.add(id); try{ await calReq("PATCH", CAL_API+"/"+encodeURIComponent(id)+"?fields=id", {summary:(on?CAL_DONE:"")+g.title}); }finally{ Cal.busy.delete(id); }
+      const n=Cal.g.find(x=>x.gid===id); if(n) n.done=on; calCacheSave();
+    }
+  }catch(e){ uiAlert(calErrText(e),"יומן Google"); }
+  finally{ crmViews(true); }
+}
+function calDayBar(){
+  if(!calMine() || Cal.srvErr) return "";
+  if(Cal.loading) return '<div class="muted cal-db">📅 מתעדכן מיומן Google…</div>';
+  if(!calTok()) return '<button type="button" class="crm-more" onclick="calConnect()">📅 '+(Cal.at?'לרענן מיומן Google · עודכן '+esc(cloudRel(Cal.at)):'לחבר את יומן Google שלי')+'</button>';
+  return '<button type="button" class="crm-more" onclick="calSync()">📅 '+(Cal.err?esc(Cal.err)+' לנסות שוב':'עודכן מיומן Google '+esc(cloudRel(Cal.at||Date.now())))+' 🔄</button>';
 }
 function calGoogleBody(d){
   let tz="Asia/Jerusalem"; try{ tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz; }catch(e){}
@@ -4416,6 +4530,8 @@ function calJump(k){
   el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"), 1200);
 }
 
+const actCalWhen = (v,o) => { if(!v) return ""; const d=new Date(v); return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+(o.all?"":" "+calHM(v)); };
+const ACT_CAL=[["title","משימה"],["loc","כתובת"],["s","מתי",actCalWhen],["e","עד",(v,o)=>o.all||!v?"":calHM(v)],["all","כל היום",actYes],["asg","שויכה ל",v=>(v||[]).map(calWorkerName).join(", ")],["own","ביומן של",(v,o)=>o.ownName||(v?calOwnerName(v):"")],["done","בוצע",actYes]];
 /* ---- "בוצע": מנהל/מפתח בכל משימה, עובד במשימה ששויכה אליו. ביטול — רק אחרי אישור ---- */
 async function calToggle(id){
   const x=Cal.docs.get(id); if(!x || Cal.busy.has(id) || x.priv) return;
@@ -4433,7 +4549,10 @@ async function calSetDone(id, want){
   const M=Cloud.m, me=Cloud.user.email, ts=M.serverTimestamp();
   Cal.busy.add(id); calRender();
   try{
-    await cloudTimeout(M.updateDoc(M.doc(calCol(), id), {done:want, doneBy:want?meId():"", doneByName:want?String(Cloud.user.name||"").slice(0,60):"", doneAt:ts, gdirty:!SB, ub:me, ua:ts}), 12000)
+    const b=M.writeBatch(Cloud.db);
+    b.update(M.doc(calCol(), id), {done:want, doneBy:want?meId():"", doneByName:want?String(Cloud.user.name||"").slice(0,60):"", doneAt:ts, gdirty:!SB, ub:me, ua:ts});
+    actAdd(b, (want?"סימן שהמשימה בוצעה: ":"ביטל את הסימון שהמשימה בוצעה: ")+(x.title||""), x.loc, {pid:x.pid, go:"/cal"});
+    await cloudTimeout(b.commit(), 12000)
       .catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });   /* בלי קליטה: נשמר בטלפון ויעלה כשתחזור קליטה */
   }finally{ Cal.busy.delete(id); calRender(); }
   if(calOwner() && x.own===me && calTok()) calSyncSoon();
@@ -4474,7 +4593,8 @@ function calOpen(id){
     ok.disabled=true;
     try{
       if(JSON.stringify(asg)!==JSON.stringify([...x.asg].sort()))
-        await cloudTimeout(M.updateDoc(M.doc(calCol(), id), {asg:asg, ub:Cloud.user.email, ua:M.serverTimestamp()}), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
+        await cloudTimeout((()=>{ const b=M.writeBatch(Cloud.db); b.update(M.doc(calCol(), id), {asg:asg, ub:Cloud.user.email, ua:M.serverTimestamp()});
+          actAdd(b, "שינה מי משויך למשימה: "+(x.title||""), x.loc, {pid:x.pid, go:"/cal", ch:actDiff(ACT_CAL, {asg:x.asg}, {asg:asg})}); return b.commit(); })(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
       ov.remove(); cloudToast("נשמר ✓");
     }catch(e){ ok.disabled=false; uiAlert(calErrText(e),"יומן עבודה"); }
   };
@@ -4534,7 +4654,9 @@ function calAdd(){
       if(own===me && calOwner() && calTok()){ const r=await calReq("POST", CAL_API+"?fields=id", calGoogleBody(doc)); if(r && r.id){ doc.gid=String(r.id); doc.gdirty=false; } }
       /* משימת מדידה: פרויקט ריק עם הכתובת, מקושר למשימה; שם המודד = העובדים ששויכו */
       if(meas){ const mp=msProject(addr, cli, $("#cfMp").value.trim().slice(0,20), d, {task:cid, exp:exp, measurer:asg.map(calWorkerName).join(", ").slice(0,80)}); doc.pid=mp.id; if(exp) doc.exp=exp; }
-      await cloudTimeout(M.setDoc(M.doc(calCol(), cid), doc), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
+      const wb=M.writeBatch(Cloud.db); wb.set(M.doc(calCol(), cid), doc);
+      actAdd(wb, "הוסיף משימה ליומן: "+title, loc, {pid:doc.pid, go:"/cal", ch:actDiff(ACT_CAL.filter(f=>f[0]!=="title"&&f[0]!=="loc"), {}, doc)});
+      await cloudTimeout(wb.commit(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
       ov.remove();
       if(calMonthOf(nd)!==Cal.month){ Cal.month=calMonthOf(nd); Cal.past=false; }
       if(Cal.sel!=="all" && Cal.sel!==own) Cal.sel="all";
@@ -5025,7 +5147,7 @@ function cloudSettingsCard(){
     body='<div class="muted" style="margin-top:6px">מחובר כ: <b>'+esc(u.name)+'</b> · '+cloudPhoneHTML(u.email)+' · <b>'+esc(ROLES[Cloud.role]||"")+'</b></div>'
       +'<div class="muted">מצב: <span class="cloud-pill-txt">'+esc(cloudPillText())+'</span></div>'
       +'<div class="rowline wrap" style="margin-top:10px">'
-      +(Cloud.role!=="maker"?'<button class="btn small" onclick="nav(\'/activity\')">🕒 פעילות</button>':'')
+      +(canBoss()?'<button class="btn small" onclick="nav(\'/activity\')">🕒 פעילות</button>':'')
       +(canBoss()?'<button class="btn small" onclick="nav(\'/trash\')">🗑 סל מחזור ('+trash+')</button>'
                  +'<button class="btn small" onclick="nav(\'/team\')">👥 הצוות</button>':'')
       +'<button class="btn small" onclick="cloudSignOut()">התנתק</button></div>';
@@ -5039,6 +5161,7 @@ function cloudTopbar(title, back){
 }
 function viewActivity(){
   return cloudTopbar("פעילות הצוות","/")
+    +(canBoss()?'<div class="card act-f"><input id="actQ" type="search" autocomplete="off" aria-label="חיפוש בפעילות" placeholder="חיפוש: לקוח, כתובת או פעולה" oninput="renderActivityList()"><select id="actW" aria-label="של מי" onchange="renderActivityList()"><option value="">כל הצוות</option></select></div>':'')
     +'<div id="actbox">'+(Cloud.ready?'<div class="card muted">טוען…</div>':'<div class="card muted">הפעילות זמינה כשמחוברים לצוות.</div>')+'</div>';
 }
 function afterActivityRender(){ cloudActivityStart(); }
@@ -5198,6 +5321,9 @@ function ordWarrantyHTML(id){
     +'<div class="wr-sign"><span>אלום אלבז</span><span>חתימה: ____________</span></div></div>';
 }
 function ordErr(e){ uiAlert(cloudErrText(e),"הזמנות לקוחות"); }
+/* מה השתנה בהזמנה: פרטים, שלבים וטקסטים ללקוח */
+const ACT_ORD=[["no","מספר הזמנה"],["name","שם הלקוח"],["phone","טלפון",v=>v?cloudPhoneShow(v):""],["addr","כתובת"],["title","תיאור הפרויקט"]], ACT_ORDD=[["upd","עדכון מהחברה"],["eta","צפי להתקנה"],["next","הפעולה הבאה"]];
+function ordDiff(o, now){ const a=ordData(o), b=ordData(now); return actDiff(ACT_ORD, o, now).concat(ORD_STAGES.map((n,i)=>!!a.done[i]===!!b.done[i] ? null : ["שלב "+n, "", b.done[i]?"סומן ✓":"הסימון בוטל"]).filter(Boolean), actDiff(ACT_ORDD, a, b)); }
 /* כל שמירה כותבת באותה פעולה גם את העותק שהלקוח רואה באתר (track): בלי פרטי הצוות. בלי טלפון או אחרי מחיקה אין עותק. */
 async function ordWrite(id, patch, create){
   const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp();
@@ -5212,6 +5338,14 @@ async function ordWrite(id, patch, create){
   const others=ph=>{ let n=false; Ord.docs.forEach(x=>{ if(x.id!==id && !x.del && x.phone===ph) n=true; }); return n; };
   if(now.phone && !now.del) b.set(idx(now.phone), {at:ts});
   if(old && old.phone && (old.phone!==now.phone || now.del) && !others(old.phone)) b.delete(idx(old.phone));
+  /* יומן הפעילות, ו״מה קרה עד עכשיו״ בעבודה של ההזמנה */
+  const ch=now.del ? [] : ordDiff(old||{}, now), wh=now.name+" · הזמנה #"+now.no, sg=ch.filter(c=>c[0].startsWith("שלב ") && c[2]!=="הסימון בוטל").pop();
+  if(create) actAdd(b, "פתח הזמנה חדשה", wh, {go:"/orders/"+id, ch:ch});
+  else if(now.del) actAdd(b, "מחק את ההזמנה", wh);
+  else if(ch.length){
+    actAdd(b, "עדכן את ההזמנה"+(sg?": "+sg[0].slice(4):""), wh, {go:"/orders/"+id, ch:ch});
+    jobLog(b, jobOfOrd(id), "ההזמנה עודכנה: "+ch.map(c=>c[0]+(c[2]?": "+c[2]:" נמחק")).join(" · "));
+  }
   await cloudTimeout(b.commit(), 12000).catch(e=>{ if(e && e.code==="deadline-exceeded") return; throw e; });
 }
 /* סימון שלב מסמן גם את הקודמים לו שלא סומנו; ביטול שלב מבטל גם את הבאים אחריו. הכול בטיוטה בלבד, עד ״שמירה״. */
@@ -5416,6 +5550,7 @@ function afterCrmRender(parts){
   if(!crmCan()) return;
   if(parts[0]==="more"){ crmStart(); crmNotesStop(); return; }
   crmStart(); ordStart(); crmPeopleLoad(); calPeopleLoad();
+  if(parts[0]==="day") calDayStart();
   if(parts[0]==="clients" && parts[1]) crmNotesStart(parts[1]); else if(parts[0]!=="job") crmNotesStop();
   crmViews(true);
 }
@@ -5466,14 +5601,14 @@ function crmDayHTML(){
   const L=crmLinks(), att=crmAttention(L), jt=jobToday(), nAtt=att.length+jt.length, me=crmMe(), today=crmToday(), t0=new Date(new Date().toDateString()).getTime();
   const pool=crmTodos().filter(t=>Crm.all || t.who===me);
   const now=pool.filter(t=>(!t.done && (!t.due || t.due<=today)) || (t.done && t.doneAt>=t0)).sort(crmTdSort);
-  const later=pool.filter(t=>!t.done && t.due>today).sort(crmTdSort), nOpen=now.filter(t=>!t.done).length;
+  const later=pool.filter(t=>!t.done && t.due>today).sort(crmTdSort), cl0=calBoss() && !Cal.srvErr ? jobCalToday() : [], gt=calBoss() ? calDayTodos(cl0) : [], gid=new Set(gt.map(x=>x.id)), nOpen=now.filter(t=>!t.done).length+gt.filter(x=>!x.done).length;
   let cal="";
   if(calBoss() && !Cal.srvErr){
-    const ev=jobCalToday();
+    const ev=cl0.filter(x=>!gid.has(x.id));
     cal='<div class="crm-sec">יוצאים היום</div><div class="card">'
       +(ev.length ? ev.map(x=>'<div class="crm-ev'+(x.done?' done':'')+'" role="button" tabindex="0" onclick="'+(jobByCal(x.id)?'Crm.jback=\'/day\';nav(\'/job/'+jobByCal(x.id).id+'\')':'nav(\'/cal\')')+'"><div class="h num" data-noi18n>'+(x.all?"כל היום":calHM(x.s))+'</div><div class="grow"><b data-noi18n>'+esc(x.title||"")+'</b>'
           +(x.loc?'<div class="muted" data-noi18n>'+esc(x.loc)+'</div>':'')+'</div></div>').join("")
-        : '<div class="muted">אין היום משימות ביומן.</div>')+'</div>';
+        : '<div class="muted">אין היום ביקורים או התקנות.</div>')+'</div>';
   }
   const inst=!isStandalone() && (installEvt || location.hostname.indexOf("github.io")>=0);
   return cloudHomeCard()+crmJerr()+cloudQueueCard()
@@ -5484,9 +5619,9 @@ function crmDayHTML(){
     +cal
     +'<div class="crm-sec">'+(Crm.all?"המשימות של כולם":"המשימות שלי")+(nOpen?' <span class="crm-cnt ok">'+nOpen+'</span>':'')
       +'<button class="crm-link" onclick="Crm.all=!Crm.all;crmViews(true)">'+(Crm.all?"רק שלי":"של כולם")+'</button></div><div class="card">'
-      +(now.length ? now.map(t=>crmTodoRow(t,true)).join("") : '<div class="muted">אין משימות פתוחות להיום.</div>')
+      +(now.length||gt.length ? [0,1].map(d=>gt.filter(x=>+x.done===d).map(calTodoRow).join("")+now.filter(t=>+!!t.done===d).map(t=>crmTodoRow(t,true)).join("")).join("") : '<div class="muted">אין משימות פתוחות להיום.</div>')
       +(later.length ? '<button class="crm-more" onclick="Crm.future=!Crm.future;crmViews(true)">'+(Crm.future?"הסתרת":"הצגת")+' המשימות לימים הבאים ('+later.length+')</button>'+(Crm.future?later.map(t=>crmTodoRow(t,true)).join(""):"") : '')
-      +crmAddRow("crmNewTd","משימה חדשה להיום…","crmTodoQuick(\'\')","הוספה")+'</div>'
+      +crmAddRow("crmNewTd","משימה חדשה להיום…","crmTodoQuick(\'\')","הוספה")+calDayBar()+'</div>'
     +crmDoneHTML(t0)
     +(inst ? '<div class="card banner"><div class="rowline"><div class="grow"><b>📲 התקנת האפליקציה בטלפון</b><div class="muted">אייקון במסך הבית, מסך מלא, עובד גם בלי אינטרנט</div></div><button class="btn" onclick="App.install()">התקן</button></div></div>' : '');
 }
@@ -5559,10 +5694,20 @@ const crmSend = pr => cloudTimeout(pr, 12000).catch(e=>{ if(e && e.code==="deadl
 const crmStamp = () => { const u=Cloud.user; return {ub:u.email, un:String(u.name||"").slice(0,100), ua:Cloud.m.serverTimestamp()}; };
 function crmTodoNew(text, cid, due, who){
   const M=Cloud.m, u=Cloud.user, p=crmPeople().find(x=>x.id===who) || crmPeople()[0];
-  return crmSend(M.setDoc(M.doc(cloudCol("todos"), uid()), Object.assign({text:text.slice(0,300), due:due, who:p.id, whoName:String(p.name).slice(0,60), cid:cid||"",
-    done:false, doneAt:0, doneBy:"", del:false, cb:u.email, ca:M.serverTimestamp()}, crmStamp())));
+  const b=M.writeBatch(Cloud.db), t={text:text.slice(0,300), due:due, who:p.id, whoName:String(p.name).slice(0,60), cid:cid||""};
+  b.set(M.doc(cloudCol("todos"), uid()), Object.assign({}, t, {done:false, doneAt:0, doneBy:"", del:false, cb:u.email, ca:M.serverTimestamp()}, crmStamp()));
+  actAdd(b, "הוסיף משימה: "+t.text, actCl(t.cid), {go:t.cid?"/clients/"+t.cid:"/day", ch:actDiff(ACT_TODO.slice(1), {}, t)});
+  return crmSend(b.commit());
 }
-const crmTodoUpd = (id, patch) => crmSend(Cloud.m.updateDoc(Cloud.m.doc(cloudCol("todos"), id), Object.assign({}, patch, crmStamp())));
+const ACT_CLI=[["name","שם הלקוח"],["phone","טלפון",v=>v?cloudPhoneShow(v):""],["addr","כתובת"]], ACT_TODO=[["text","משימה"],["due","עד מתי",actDate],["whoName","אחראי"]];
+const actCl = cid => { const c=cid && Crm.cl.get(cid); return c ? c.name : ""; };
+function crmTodoUpd(id, patch){
+  const M=Cloud.m, b=M.writeBatch(Cloud.db), t=Crm.td.get(id)||{}, ch=actDiff(ACT_TODO, t, Object.assign({}, t, patch));
+  const tx=patch.del ? "מחק משימה: " : patch.done===true ? "סימן שהמשימה בוצעה: " : patch.done===false ? "ביטל את הסימון שהמשימה בוצעה: " : ch.length ? "עדכן משימה: " : "";
+  b.update(M.doc(cloudCol("todos"), id), Object.assign({}, patch, crmStamp()));
+  if(tx) actAdd(b, tx+(t.text||""), actCl(t.cid), {go:t.cid?"/clients/"+t.cid:"/day", ch:ch});
+  return crmSend(b.commit());
+}
 async function crmTodoQuick(cid){
   const el=document.getElementById("crmNewTd"), v=el ? el.value.trim() : "";
   if(!crmCan() || !v || Crm.busy) return;
@@ -5608,6 +5753,7 @@ async function crmNoteAdd(cid){
   const M=Cloud.m, u=Cloud.user, b=M.writeBatch(Cloud.db);
   b.set(M.doc(cloudCol("cnotes"), uid()), {cid:cid, text:v.slice(0,1000), del:false, cb:u.email, cn:String(u.name||"").slice(0,100), ca:M.serverTimestamp()});
   b.update(M.doc(cloudCol("clients"), cid), crmStamp());   /* הלקוח ״עודכן היום״ */
+  actAdd(b, "כתב שורה על הלקוח: "+v, c.name, {go:"/clients/"+cid});
   Crm.busy=true; el.value="";
   try{ await crmSend(b.commit()); crmViews(true); }
   catch(e){ el.value=v; crmErr(e); }
@@ -5617,7 +5763,8 @@ function crmNoteDelete(nid){
   const n=Crm.notes.get(nid); if(!n || n.cb!==crmMe() || !crmCan()) return;
   uiConfirm("למחוק את השורה הזאת?",{title:"מה דובר",ok:"מחיקה",danger:true}).then(async ok=>{
     if(!ok) return;
-    try{ await crmSend(Cloud.m.updateDoc(Cloud.m.doc(cloudCol("cnotes"), nid), {del:true})); }catch(e){ crmErr(e); }
+    const b=Cloud.m.writeBatch(Cloud.db); b.update(Cloud.m.doc(cloudCol("cnotes"), nid), {del:true}); actAdd(b, "מחק שורה על הלקוח: "+n.text, actCl(n.cid), {go:"/clients/"+n.cid});
+    try{ await crmSend(b.commit()); }catch(e){ crmErr(e); }
   });
 }
 function crmClientForm(id){
@@ -5643,8 +5790,9 @@ function crmClientForm(id){
     if(dup){ uiAlert("כבר יש כרטיס עם המספר הזה: "+dup.name+".","לקוחות"); return; }
     const M=Cloud.m, u=Cloud.user, btn=$('[data-m="ok"]'), patch=Object.assign({name:name, phone:phone, addr:addr}, crmStamp()); btn.disabled=true;
     try{
-      if(c){ await crmSend(M.updateDoc(M.doc(cloudCol("clients"), c.id), patch)); close(); cloudToast("נשמר ✓"); }
-      else { const nid=uid(); await crmSend(M.setDoc(M.doc(cloudCol("clients"), nid), Object.assign(patch, {del:false, cb:u.email, ca:M.serverTimestamp()}))); ov.remove(); cloudToast("הכרטיס נפתח ✓"); Crm.back="/clients"; nav("/clients/"+nid); }
+      const b=M.writeBatch(Cloud.db), ch=actDiff(ACT_CLI, c||{}, patch);
+      if(c){ b.update(M.doc(cloudCol("clients"), c.id), patch); if(ch.length) actAdd(b, "עדכן את פרטי הלקוח", name, {go:"/clients/"+c.id, ch:ch}); await crmSend(b.commit()); close(); cloudToast("נשמר ✓"); }
+      else { const nid=uid(); b.set(M.doc(cloudCol("clients"), nid), Object.assign(patch, {del:false, cb:u.email, ca:M.serverTimestamp()})); actAdd(b, "פתח כרטיס לקוח", name, {go:"/clients/"+nid, ch:ch}); await crmSend(b.commit()); ov.remove(); cloudToast("הכרטיס נפתח ✓"); Crm.back="/clients"; nav("/clients/"+nid); }
     }catch(e){ btn.disabled=false; crmErr(e); }
   };
   setTimeout(()=>{ const f=$("#cfName"); if(f && !c) f.focus(); },50);
@@ -5653,7 +5801,8 @@ function crmClientDelete(id){
   const c=Crm.cl.get(id); if(!c || !crmCan()) return;
   uiConfirm("למחוק את הכרטיס של "+c.name+"? המדידות וההזמנות שלו לא נמחקות.",{title:"מחיקת לקוח",ok:"מחיקה",danger:true}).then(async ok=>{
     if(!ok) return;
-    try{ await crmSend(Cloud.m.updateDoc(Cloud.m.doc(cloudCol("clients"), id), Object.assign({del:true}, crmStamp()))); cloudToast("הכרטיס נמחק"); nav("/clients"); }catch(e){ crmErr(e); }
+    const b=Cloud.m.writeBatch(Cloud.db); b.update(Cloud.m.doc(cloudCol("clients"), id), Object.assign({del:true}, crmStamp())); actAdd(b, "מחק את כרטיס הלקוח", c.name, {ch:actDiff(ACT_CLI.slice(1), c, {})});
+    try{ await crmSend(b.commit()); cloudToast("הכרטיס נמחק"); nav("/clients"); }catch(e){ crmErr(e); }
   });
 }
 async function crmImport(){
@@ -5664,6 +5813,7 @@ async function crmImport(){
   try{
     for(let i=0;i<list.length;i+=300){ const b=M.writeBatch(Cloud.db);
       list.slice(i,i+300).forEach(x=>b.set(M.doc(cloudCol("clients"), uid()), Object.assign({name:x.name, phone:x.phone, addr:x.addr, del:false, cb:u.email, ca:M.serverTimestamp()}, crmStamp())));
+      actAdd(b, "פתח כרטיסי לקוח מהמדידות ומההזמנות", "", {ch:list.slice(i,i+300).map(x=>[x.name,"",x.phone?cloudPhoneShow(x.phone):"נפתח"])});
       await crmSend(b.commit()); }
     cloudToast(list.length===1 ? "הכרטיס נפתח ✓" : "נפתחו "+list.length+" כרטיסים ✓");
   }catch(e){ crmErr(e); }
@@ -5788,6 +5938,12 @@ function shShrink(file){
     img.src=u;
   });
 }
+/* שם המקום של התמונות, ליומן הפעילות */
+function shAct(b){
+  if(b.c==="projects") return [pname(proj(b.id)||{}), {pid:b.id}];
+  if(b.c==="jobs"){ const j=Crm.jb.get(b.id); return [j?j.name:"", {go:"/job/"+b.id}]; }
+  const x=Cal.docs.get(b.id); return [x?x.title:"", {go:"/cal", pid:x&&x.pid}];
+}
 async function shAdd(to, files){
   const M=Cloud.m, u=Cloud.user; let bad=0, late=0, err=null, n=0;
   if(files.length>20){ uiAlert("אפשר להוסיף עד 20 תמונות בבת אחת.","תמונות מהשטח"); return; }
@@ -5804,6 +5960,7 @@ async function shAdd(to, files){
       n++;
     }
   }finally{ Sh.up--; shDraw(); }
+  if(n && Cloud.user===u && Cloud.ready){ const w=shAct(to); actLog("הוסיף "+(n===1?"תמונה":n+" תמונות")+" מהשטח ("+SH_SG[to.sg]+")", w[0], w[1]); }
   if(err) uiAlert(cloudErrText(err),"תמונות מהשטח");
   else if(bad) uiAlert(bad===1?"תמונה אחת לא נוספה: הטלפון לא הצליח לפתוח אותה.":bad+" תמונות לא נוספו: הטלפון לא הצליח לפתוח אותן.","תמונות מהשטח");
   else if(late) cloudToast("נשמר בטלפון. יעלה כשתהיה קליטה.");
@@ -5830,9 +5987,9 @@ function shView(k){
     if(e.target===ov || e.target.closest(".hview-x")){ close(); return; }
     const t=e.target.closest("[data-a]"), act=t && t.dataset.a; if(!act) return;
     if(act==="prev" || act==="next"){ const n=a[(i+(act==="next"?1:a.length-1))%a.length]; close(); if(Sh.pics.has(kk(n))) shView(kk(n)); return; }
-    if(act==="cap"){ t.disabled=true; try{ await crmSend(M.updateDoc(ref("shots"), {cap:ov.querySelector("#shCap").value.trim().slice(0,200)})); cloudToast("נשמר ✓"); close(); }catch(x){ t.disabled=false; uiAlert(cloudErrText(x),"תמונות מהשטח"); } return; }
+    if(act==="cap"){ t.disabled=true; try{ const cap=ov.querySelector("#shCap").value.trim().slice(0,200), wb=M.writeBatch(Cloud.db), w=shAct(p.b); wb.update(ref("shots"), {cap:cap}); if(cap!==(p.cap||"")) actAdd(wb, "עדכן הערה לתמונה מהשטח", w[0], Object.assign({ch:[["הערה",p.cap||"",cap]]}, w[1])); await crmSend(wb.commit()); cloudToast("נשמר ✓"); close(); }catch(x){ t.disabled=false; uiAlert(cloudErrText(x),"תמונות מהשטח"); } return; }
     if(!(await uiConfirm("למחוק את התמונה? אי אפשר לשחזר אותה.",{title:"מחיקת תמונה",ok:"מחיקה",danger:true}))) return;
-    const b=M.writeBatch(Cloud.db); b.delete(ref("shots")); b.delete(ref("shotimg"));
+    const b=M.writeBatch(Cloud.db); b.delete(ref("shots")); b.delete(ref("shotimg")); { const w=shAct(p.b); actAdd(b, "מחק תמונה מהשטח ("+SH_SG[p.sg]+")", w[0], Object.assign({ch:[["צילם","",p.cn||cloudWho(p.cb)]].concat(p.cap?[["הערה",p.cap,""]]:[])}, w[1])); }
     try{ await crmSend(b.commit()); close(); cloudToast("התמונה נמחקה"); }catch(x){ uiAlert(cloudErrText(x),"תמונות מהשטח"); }
   });
 }
@@ -5999,7 +6156,7 @@ function jobFromProj(pid){
       const M=Cloud.m, u=Cloud.user, b=M.writeBatch(Cloud.db), ts=M.serverTimestamp(), id=uid(), cl=known?known.id:uid(), st=ov.val("#jpS")||"quote", tot=crmPriced(p)?Math.min(JOB_MAX,Math.round(quoteTotals(p).total)):0;
       if(!known) b.set(M.doc(cloudCol("clients"), cl), Object.assign({name:name, phone:phone, addr:addr, del:false, cb:u.email, ca:ts}, crmStamp()));
       b.set(jobRef(id), Object.assign({k:"proj", st:st, name:name, phone:phone, addr:addr, what:ov.$("#jpW").value.trim()||(p.kind==="quote"?"הצעת מחיר":"מדידה"), cid:cl, due:st==="quote"?crmToday():jobKey(st==="wait"?3:7), vs:0, who:"", cal:"", pid:pid, oid:"", part:"", price:tot, paid:0, why:"", del:false, cb:u.email, ca:ts}, crmStamp()));
-      jobLog(b, id, "נפתחה עבודה ממדידה קיימת"); await crmSend(b.commit()); Crm.jback="/jobs"; nav("/job/"+id); });
+      jobLog(b, id, "נפתחה עבודה ממדידה קיימת"); if(!known) actAdd(b, "פתח כרטיס לקוח", name, {go:"/clients/"+cl}); actAdd(b, "פתח עבודה ממדידה קיימת", name, {go:"/job/"+id, ch:[["שלב","",JOB_ST[st]||st]]}); await crmSend(b.commit()); Crm.jback="/jobs"; nav("/job/"+id); });
 }
 function jobHTML(id){
   const w=crmWait(); if(w) return w;
@@ -6155,6 +6312,18 @@ function plRemote(){
   const e=document.getElementById("plSt"); if(e) e.innerHTML=plStatus();
 }
 function plGo(i){ Pl.i=i; Pl.msg=""; if(Pl.st!=="sending" && Pl.st!=="queued") Pl.st=""; plStore(); plDraw(); window.scrollTo(0,0); const h=document.getElementById("plT"); if(h) h.focus({preventScroll:true}); }
+/* מה השתנה במחירון, לפי שמות המוצרים */
+function plDiff(a, b){
+  const out=[], add=(l,x,y)=>{ if(x!==y) out.push([l,x,y]); };
+  PL_S.forEach(s=>{
+    const f=(D,id)=>{ const x=D.v[id]; return !x ? "" : x.no ? "לא עושים" : [x.p&&"₪"+x.p, x.m&&"מינימום ₪"+x.m, x.p&&x.u, x.o&&"הערה: "+x.o].filter(Boolean).join(", "); }, own=D=>D.add[s.k]||[];
+    s.r.forEach(r=>add(r[1], f(a,r[0]), f(b,r[0])));
+    new Set(own(a).concat(own(b))).forEach(id=>{ const n=D=>(D.v[id]||{}).n||""; add((n(b)||n(a)||"מוצר שנוסף")+" (נוסף)", own(a).includes(id)?f(a,id)||n(a):"", own(b).includes(id)?f(b,id)||n(b):""); });
+    if(s.u) add(s.n+": איך מחשבים", a.un[s.k]?"ליחידה":"למ״ר", b.un[s.k]?"ליחידה":"למ״ר");
+    (s.ch||[]).forEach(c=>add(c[1], a.ch[c[0]]||"", b.ch[c[0]]||"")); (s.tx||[]).forEach(t=>add(t[1], a.tx[t[0]]||"", b.tx[t[0]]||""));
+  });
+  add("הערות כלליות", a.tx.all||"", b.tx.all||""); return out;
+}
 async function plSend(){
   if(!crmCan() || Pl.st==="sending") return;
   const miss=PL_S[0].ch.some(c=>!Pl.D.ch[c[0]]), t=plTot();
@@ -6165,7 +6334,9 @@ async function plSend(){
   if(!crmCan() || Pl.st==="sending" || plClash()) return;
   const M=Cloud.m, u=Cloud.user, ts=M.serverTimestamp(), old=Pl.base, had=Cloud.prices.has(PL_ID), d=JSON.stringify(Object.assign({ver:1},Pl.D));
   Pl.base=d; Pl.dirty=false; Pl.st="sending"; plStore(); plDraw(); window.scrollTo(0,0);
-  const pr=M.setDoc(cloudRef("r:"+PL_ID), Object.assign({d:d, ub:u.email, un:u.name, ua:ts, deleted:false}, had ? {} : {cb:u.email, cn:u.name, ca:ts}), {merge:true});
+  const wb=M.writeBatch(Cloud.db), sv=plSrv(); wb.set(cloudRef("r:"+PL_ID), Object.assign({d:d, ub:u.email, un:u.name, ua:ts, deleted:false}, had ? {} : {cb:u.email, cn:u.name, ca:ts}), {merge:true});
+  actAdd(wb, "שלח את המחירון ("+t[0]+" מתוך "+t[1]+" מולאו)", "", {go:"/pricelist", ch:plDiff(sv?plClean(cloudObj(sv.d)):plNew(), plClean(Pl.D))});
+  const pr=wb.commit();
   const ok=()=>{ if(!Pl.dirty && Pl.base===d) Pl.st="sent"; plStore(); plRemote(); if(document.getElementById("plRoot")) plDraw(); };
   const bad=e=>{ if(Pl.base===d) Pl.base=old; Pl.dirty=true; Pl.st=""; plStore(); if(document.getElementById("plRoot")) plDraw(); uiAlert(cloudErrText(e),"המחירון לא נשלח"); };
   pr.then(ok,bad);
@@ -6223,6 +6394,7 @@ function jobTabs(){
 /* ---- כתיבה ---- */
 const jobRef = id => Cloud.m.doc(cloudCol("jobs"), id);
 function jobLog(b, id, text){ const M=Cloud.m, u=Cloud.user; b.set(M.doc(cloudCol("cnotes"), uid()), {cid:id, text:String(text).slice(0,1000), del:false, cb:u.email, cn:String(u.name||"").slice(0,100), ca:M.serverTimestamp()}); }
+const ACT_JOB=[["st","שלב",v=>v?JOB_ST[v]||v:""],["what","מה צריך"],["addr","כתובת"],["price","מחיר",v=>v?jobNis(v):""],["paid","שולם",v=>v?jobNis(v):""],["due","הבדיקה הבאה",actDate],["vs","מועד",v=>v?actCalWhen(v,{}):""],["who","מי נוסע"],["part","חלק"],["why","למה לא נסגר"],["oid","הזמנה מחוברת",v=>{ const o=v && Ord.docs.get(v); return !v ? "" : o ? "#"+o.no : "כן"; }]];
 /* עדכון העבודה והשורה ביומן שלה נשלחים יחד. more(b) = כתיבות נוספות באותה פעולה */
 function jobSave(id, patch, text, more){
   const b=Cloud.m.writeBatch(Cloud.db);
@@ -6233,6 +6405,8 @@ function jobSave(id, patch, text, more){
     else b.set(jobRef(id), Object.assign(full, patch, {cb:Cloud.user.email, ca:Cloud.m.serverTimestamp()}, crmStamp()));
   } else b.update(jobRef(id), Object.assign({}, patch, crmStamp()));
   if(text) jobLog(b, id, text);
+  const jc=patch.del ? [] : actDiff(ACT_JOB, v||{}, Object.assign({}, v||{}, patch)), jw=v ? v.name+(v.what?" · "+v.what:"") : "";
+  if(patch.del) actAdd(b, "מחק את העבודה", jw); else if(text || jc.length) actAdd(b, "עדכן עבודה"+(text?": "+text:""), jw, {go:"/job/"+id, ch:jc});
   const c=v && !v.virt && v.cal && Cal.docs.get(v.cal);   /* משימה מגרסה קודמת, בלי קישור חזרה: מקבלת אותו לפני שהעבודה עוברת הלאה, כדי שהתמונות שלה יישארו בעבודה */
   if(c && !c.jid && !c.del && calBoss()) b.update(Cloud.m.doc(calCol(), c.id), {jid:id, jst:JOB_VISIT.includes(v.st) ? (v.k==="proj" && v.st==="visit" ? "measure" : v.st) : "other", ub:Cloud.user.email, ua:Cloud.m.serverTimestamp()});
   if(more) more(b);
@@ -6253,7 +6427,7 @@ async function jobNote(id){
   const j=jobGet(id), el=document.getElementById("crmNewNote"), v=el ? el.value.trim() : "";
   if(!crmCan() || !j || j.del || !v || Crm.busy) return;
   if(jobCl(j)) return crmNoteAdd(j.cid);   /* שורה על שיחה שייכת ללקוח, ומופיעה גם בכרטיס שלו */
-  const b=Cloud.m.writeBatch(Cloud.db); jobLog(b, id, v); Crm.busy=true; el.value="";
+  const b=Cloud.m.writeBatch(Cloud.db); jobLog(b, id, v); actAdd(b, "כתב שורה בעבודה: "+v, j.name, {go:"/job/"+id}); Crm.busy=true; el.value="";
   try{ await crmSend(b.commit()); crmViews(true); }catch(e){ el.value=v; crmErr(e); }finally{ Crm.busy=false; }
 }
 /* חלון קצר: ok() מחזיר false כדי להשאיר אותו פתוח. בזמן השליחה הכפתור נעול, כדי שלחיצה כפולה לא תכתוב פעמיים */
@@ -6325,6 +6499,8 @@ function jobCall(cid, num){
       else b.update(M.doc(cloudCol("clients"), cl), Object.assign({}, !known.phone&&phone?{phone:phone}:{}, !known.addr&&addr?{addr:addr}:{}, crmStamp()));
       b.set(jobRef(id), Object.assign({k:k, st:"new", name:name, phone:phone||(known?known.phone:""), addr:addr||(known?known.addr:""), what:what, cid:cl, due:crmToday(), vs:0, who:"", cal:"", pid:"", oid:"", part:"", price:0, paid:0, why:"", del:false, cb:u.email, ca:ts}, crmStamp()));
       jobLog(b, id, "הלקוח התקשר: "+what);
+      if(!known) actAdd(b, "פתח כרטיס לקוח", name, {go:"/clients/"+cl, ch:actDiff(ACT_CLI, {}, {name:name, phone:phone, addr:addr})});
+      actAdd(b, "פתח עבודה חדשה ("+(k==="fix"?"קריאת שירות":"פרויקט")+"): "+what, name, {go:"/job/"+id});
       await crmSend(b.commit());
       Crm.jback="/day"; nav("/job/"+id); cloudToast("נפתחה עבודה. הצעד הבא: "+(k==="fix"?"לתאם ביקור":"לתאם מדידה"));
     });
@@ -6470,10 +6646,23 @@ function actLine(r){
     +(r.loc?' · <span data-tr>'+esc(r.loc)+'</span>':'');
   return '<span data-i18n-ctx="act">'+esc(r.text||"")+'</span>';
 }
+const ACT_GO=/^\/(?:(?:orders|job|clients)\/[a-z0-9]{6,40}|day|cal|pricelist)$/;
+function actChList(r){ let a=null; try{ a=JSON.parse(r.ch); }catch(e){} return Array.isArray(a) ? a.filter(Array.isArray).slice(0,300).map(c=>[0,1,2].map(i=>String(c[i]==null?"":c[i]).slice(0,300))) : []; }
+function actChHTML(a){
+  const one=c=>'<div><b>'+esc(c[0])+'</b>'+(c[1]&&c[2] ? ': <bdi class="o">'+esc(c[1])+'</bdi> ← <bdi>'+esc(c[2])+'</bdi>' : c[2] ? ': <bdi>'+esc(c[2])+'</bdi>' : c[1] ? ': <bdi class="o">'+esc(c[1])+'</bdi> נמחק' : '')+'</div>';
+  if(!a.length) return "";
+  return '<div class="act-ch" data-noi18n>'+a.slice(0,6).map(one).join("")+(a.length>6?'<details onclick="event.stopPropagation()"><summary>עוד '+(a.length-6)+'</summary>'+a.slice(6).map(one).join("")+'</details>':'')+'</div>';
+}
 function renderActivityList(){
-  const box=document.getElementById("actbox"); if(!box) return;
-  const rows=(Cloud.activity||[]).filter(r=>r.op!=="locdenied" || cloudIsBoss());
-  if(!rows.length){ box.innerHTML='<div class="card muted">עוד אין פעילות. כל פעולה של חבר צוות תופיע כאן.</div>'; return; }
+  const box=document.getElementById("actbox"); if(!box || !canBoss()) return;
+  const all=Cloud.activity||[], sel=document.getElementById("actW"), qe=document.getElementById("actQ");
+  if(sel){ const m=new Map(); all.forEach(r=>{ if(!m.has(r.by)) m.set(r.by, String(r.byName||r.by||"?")); }); const v=sel.value; if(v && !m.has(v)) m.set(v, cloudWho(v));
+    const h='<option value="">כל הצוות</option>'+[...m].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>'<option value="'+esc(k)+'" data-noi18n>'+esc(n)+'</option>').join(""); if(sel._h!==h){ sel._h=h; sel.innerHTML=h; sel.value=v; } }
+  const w=sel?sel.value:"", q=qe?qe.value.trim().toLowerCase():"";
+  const placeOf=r=>{ const p=r.pid && cloudIdOk(r.pid) && proj(r.pid); return [p, p ? pname(p) : String(r.where||"")]; };   /* שם הפרויקט מוצג כפי שהוא עכשיו */
+  const rows=all.filter(r=>(!w || r.by===w) && (!q || [r.byName,r.text,r.where,placeOf(r)[1],r.ch].join(" ").toLowerCase().includes(q)));
+  const more=Cloud.actMore ? '<button type="button" class="btn wide" onclick="cloudActivityStart(true)">פעולות ישנות יותר</button>' : '';
+  if(!rows.length){ box.innerHTML='<div class="card muted">'+(w||q?'לא נמצאו פעולות מתאימות.':'עוד אין פעילות. כל פעולה של חבר צוות תופיע כאן.')+'</div>'+more; return; }
   const now=new Date(), yd=new Date(now.getTime()-864e5);
   let html="", lastDay="";
   rows.forEach(r=>{
@@ -6481,15 +6670,15 @@ function renderActivityList(){
     const day = d.toDateString()===now.toDateString() ? "היום" : d.toDateString()===yd.toDateString() ? "אתמול" : d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();
     if(day!==lastDay){ html+='<div class="act-day">'+day+'</div>'; lastDay=day; }
     const hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-    const live = r.pid && cloudIdOk(r.pid) && proj(r.pid);   /* שם הפרויקט מוצג כפי שהוא עכשיו */
-    const where = live ? pname(live) : String(r.where||"");
+    const [live,where]=placeOf(r), to=live ? "/p/"+r.pid : ACT_GO.test(r.go) ? r.go : "";
     const nm=String(r.byName||r.by||"?");
-    html+='<div class="act-row'+(live?' tap':'')+'"'+(live?' onclick="nav(\'/p/'+esc(r.pid)+'\')"':'')+'>'
+    html+='<div class="act-row'+(to?' tap':'')+'"'+(to?' onclick="nav(\''+esc(to)+'\')"':'')+'>'
       +'<div class="act-av">'+esc(nm.trim().charAt(0)||"?")+'</div>'
-      +'<div class="grow"><div><b>'+esc(nm)+'</b> '+actLine(r)+'</div>'
-      +'<div class="muted">'+(where?esc(where)+' · ':'')+'<span class="num">'+hm+'</span></div></div></div>';
+      +'<div class="grow"><div><b data-noi18n>'+esc(nm)+'</b> '+actLine(r)+'</div>'
+      +actChHTML(actChList(r))
+      +'<div class="muted">'+(where?'<span data-noi18n>'+esc(where)+'</span> · ':'')+'<span class="num">'+hm+'</span></div></div></div>';
   });
-  box.innerHTML=html;
+  box.innerHTML=html+more;
 }
 function viewTrash(){
   let body;
