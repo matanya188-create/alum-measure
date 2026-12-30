@@ -9,6 +9,13 @@
 const T = [
 ["תמונות","Photos","صور"],
 ["תמונות מהשטח","Photos du chantier","صور من الموقع"],
+["🔒 מנהל ומפתח","🔒 Responsable et développeur","🔒 المدير والمطوّر"],
+["👷 גם עובדים","👷 Employés aussi","👷 والعمّال أيضًا"],
+["🏭 גם היצרן","🏭 Fabricant aussi","🏭 والمصنّع أيضًا"],
+["👁 הלקוח רואה","👁 Visible par le client","👁 العميل يرى"],
+["🔒 פנימי, הלקוח לא רואה","🔒 Interne, invisible pour le client","🔒 داخلي، العميل لا يرى"],
+["הלקוח רואה את התמונה באזור האישי","Le client voit cette photo dans son espace personnel","العميل يرى هذه الصورة في منطقته الشخصية"],
+["מחכה לאישור מנהל לפני שהלקוח רואה","En attente de validation par un responsable avant d'être visible par le client","بانتظار موافقة المدير قبل أن يراها العميل"],
 ["צילום","Prendre une photo","التقاط صورة"],
 ["מהגלריה","Depuis la galerie","من المعرض"],
 ["התמונות נשמרות…","Enregistrement des photos…","جارٍ حفظ الصور…"],
