@@ -705,7 +705,7 @@ const SFX = SB ? "_sb" : "";
 /* ================= DATA ================= */
 const LS_KEY = "alum_projects_v1" + SFX;
 try{ localStorage.removeItem("alum_sim_v1" + SFX); }catch(e){}   /* שארית ממסך ההדמיה שהוסר (עבר לאתר) */
-const APP_VERSION = 122; /* מוחלף אוטומטית בבנייה (build.py) */
+const APP_VERSION = 123; /* מוחלף אוטומטית בבנייה (build.py) */
 
 /* ===== דף תשלום (הדגמה / POC) =====
    מתג ראשי כבוי כברירת מחדל — כל עוד on=false שום לקוח לא ננעל.
@@ -1490,7 +1490,7 @@ function langCard(){
    האפליקציה מחזיקה את רשימת המסכים שנפתחו (Nav.st), וההיסטוריה של הדפדפן בנויה בדיוק לפיה:
    [רשומת בסיס] ← [המסך הראשי של הלשונית] ← [מסך פנימי] ← ...   בכל רשומה שמורה הרשימה שלה (history.state.st).
    • מעבר בין הלשוניות הראשיות (היום, עבודות, יומן, עוד, מסך הבית) חוזר לרשומה הראשונה ומחליף אותה: לא נזכר ב״חזור״.
-   • כניסה למסך פנימי מוסיפה רשומה; ״חזור״ של הטלפון מחזיר מסך אחד. במסך הראשי של הלשונית הוא מגיע לרשומת הבסיס, ושם שואלים אם לצאת.
+   • כניסה למסך פנימי מוסיפה רשומה; ״חזור״ של הטלפון מחזיר מסך אחד. במסך הראשי של הלשונית הוא מגיע לרשומת הבסיס, ושם שואלים אם לצאת: לחיצה נוספת על ״חזור״ יוצאת.
    • חלון פתוח נסגר ב״חזור״ (ונשארים במסך); אם הוקלד בו משהו, שואלים לפני שסוגרים. שורה שהוקלדה ועוד לא נשמרה נשמרת עד שחוזרים למסך.
    רשומות נוספות רק בלחיצה של המשתמש: הדפדפן מדלג ב״חזור״ על רשומה שנוספה בלי לחיצה, ולכן לא מוסיפים רשומות מתוך ״חזור״ עצמו. */
 const NAV_ROOTS=["/","/day","/jobs","/cal","/more"];
@@ -1546,22 +1546,18 @@ window.addEventListener("popstate", e=>{
   if(!s.st.length){   /* רשומת הבסיס: ״חזור״ נלחץ במסך הראשי של הלשונית */
     const cur=Nav.st[Nav.st.length-1]||"/";
     try{ history.replaceState({ae:1,st:[]},"",navUrl(cur)); }catch(x){}
-    if(Nav.exiting) return;
     if(navBlock()){ Nav.fwd=true; history.forward(); return; }
     if(!NAV_ROOTS.includes(cur)){ if(navGuard("/")){ Nav.fwd=true; history.forward(); return; } Nav.after=["/"]; history.forward(); return; }   /* נכנסו ישר למסך פנימי (קישור): ״חזור״ מביא למסך הראשי */
-    uiConfirm("לצאת מהאפליקציה?",{title:"יציאה",ok:"יציאה",cancel:"להישאר"}).then(y=>{
-      if(!y){ Nav.fwd=true; history.forward(); return; }
-      Nav.exiting=true; try{ window.close(); }catch(x){} try{ history.back(); }catch(x){}
-      setTimeout(()=>{ if(Nav.exiting && document.visibilityState==="visible"){ try{ cloudToast("לוחצים שוב על חזור כדי לצאת"); }catch(x){} } }, 700);
-    });
+    /* האפליקציה לא יכולה לסגור את עצמה: רק ״חזור״ של הטלפון סוגר. לכן ההודעה מבקשת לחיצה נוספת, והכפתור היחיד הוא להישאר */
+    uiDialog({title:"לצאת מהאפליקציה?", msg:"לוחצים שוב על חזור כדי לצאת.", ok:"להישאר"}).then(()=>{ Nav.fwd=true; try{ history.forward(); }catch(x){} });
     return;
   }
   if(navBlock()){ Nav.fwd=true; history.forward(); return; }
   if(navGuard(s.st[s.st.length-1])){ Nav.fwd=true; history.forward(); return; }
   Nav.st=s.st.slice(); navFire();
 });
-/* הלחיצה הראשונה על המסך בונה את רשומת הבסיס (הדפדפן מכבד רק רשומות שנוספו אחרי לחיצה). מי שבחר ״יציאה״ ונשאר: חוזר למסך */
-document.addEventListener("pointerdown", ()=>{ if(Nav.exiting){ Nav.exiting=false; Nav.fwd=true; try{ history.forward(); }catch(e){} } else navArm(); }, true);
+/* הלחיצה הראשונה על המסך בונה את רשומת הבסיס (הדפדפן מכבד רק רשומות שנוספו אחרי לחיצה). */
+document.addEventListener("pointerdown", ()=>{ navArm(); }, true);
 /* כפתור החץ שבראש המסך מתנהג כמו ״חזור״ של הטלפון */
 document.addEventListener("click", e=>{ if(e.target && e.target.closest && e.target.closest(".backbtn")) Nav.back=true; }, true);
 document.addEventListener("click", ()=>{ Nav.back=false; });
